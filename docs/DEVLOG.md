@@ -9,4 +9,4 @@
 - Linux 容器、2 vCPU 配額、Chromium 156、SwiftShader WebGL 2。1280×720 滑鼠點餐桌後角色走到餐桌開始吃飯。桌面動畫回呼抽樣約 3 秒，從 1.32 次/秒提升至 2.80 次/秒。軟體渲染仍慢，不能據此推估實機 FPS。
 - 限制：Quaternius 官方 Drive 超限，未驗證其骨架。未測 iPhone Safari 或硬體 GPU。下版先補實機驗證。
 - Chromium 844×390 觸控模擬通過點床、加速、暫停、存檔、重載、取消、旋轉與放大。08:48 睡眠 21%，重載後正常速度繼續至 08:51、25%。見 [手機模擬](mobile.png) 及 [轉向](rotate.png)。
-- Web 候選版通過本機驗收。部署目標 gh-pages 根目錄。
+- 已寫入並發布。[原始碼 3790312](https://github.com/Lucypigr/sim4-pxiel/commit/3790312e0882c61a718932eb02bd5cc021d36e95) 匯出至 gh-pages b5d7cee。[Pages 部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49836261805)。[正式站](https://lucypigr.github.io/sim4-pxiel/) version.txt 符合來源，index.pck 逐位元組一致。Chromium 844×390 正式站開啟 WebGL 住宅，觸控床後角色由客廳走至床邊，未見阻斷錯誤。[正式站截圖](live.png)。
