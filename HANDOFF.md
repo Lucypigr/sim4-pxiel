@@ -1,9 +1,9 @@
-# M01 交接 · v0.1.0
+# M02 交接 · v0.2.0
 
-Godot 4.7.2。main 保存原始碼，gh-pages 保存單執行緒 Web 建置。正式入口 https://lucypigr.github.io/sim4-pxiel/ ，發布對應來源見 version.txt。
+Godot 4.7.2 Compatibility，main 原始碼，gh-pages 單執行緒 Web。正式入口 https://lucypigr.github.io/sim4-pxiel/ ，發布對應見 version.txt。
 
-由 home.tscn 進入。home.gd 管理輸入、鏡頭與 HUD。house.gd 組裝五區，resident.gd 負責角色動畫。life.gd 的 ITEMS 和 AStarGrid2D 管理家具、牆與可走格。存檔 user://days.json v1 保存目前已到達的格子、三項需求、分鐘、各家具使用次數與進行中的互動。行走途中重載會停在上一格，恢復正常速度。
-
-參閱 README 與 docs/DEVLOG.md 重跑測試。模擬檢查可達性、取消與存檔，場景測試檢查四向點選及完整行為。下次優先驗證 iPhone Safari、背景切換後的持久化與效能。Quaternius 下載超限，目前使用原創角色。建築和自主 AI 尚未開工。
-
-已部署來源 3790312，gh-pages b5d7cee，Actions 49836261805 成功。正式站版本、資料包與觸控移動已核對。後續純文件提交不需重建。
+- home.tscn → home.gd。左側開關、優先插入及任務取消，下方七種活動。橘紅需求條及頭頂驚嘆號提示低需求。
+- life.gd 管理資料、固定步進、效用評分、佇列與存檔。共用 reservations 字典可跨居民預約家具編號及操作格。只有一名居民，尚未實作多人移動避讓。house.gd 和 resident.gd 負責電視、書及動畫。
+- user://days.json v2 保存五項需求、格子、分鐘、使用次數、自主開關和活動。載入時重建路徑及占用，恢復正常速度。v1 補如廁 76、娛樂 66，保留既有三項需求及執行進度，自主預設關。
+- 閱讀 README 重跑自訂情境及完整回歸。七日情境、四向互動、手動優先、替代選擇、占用、取消與存檔測試通過。驗收與部署詳見 docs/DEVLOG.md。
+- 下一步先驗證 iPhone Safari 實機觸控與效能。建築與多人需求待確認。

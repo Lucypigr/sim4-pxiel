@@ -2,8 +2,25 @@ extends RefCounted
 
 const SIZE = Vector2i(17,11)
 const FILE = "user://days.json"
-const ACTIONS = ["睡覺","吃飯","洗澡","坐下"]
-const DURATION = [90,24,30,18]
+const ACTIONS = ["睡覺","吃飯","洗澡","坐下","如廁","閱讀","看電視"]
+const DURATION = [90,24,30,18,12,36,30]
+const NAMES = ["飢餓","精力","衛生","如廁","娛樂"]
+const ALERT = ["餓了","疲倦","不舒服","急需如廁","無聊"]
+const WARNING = [25,25,22,25,20]
+# Points per game minute. Rows correspond to ACTIONS, then walking and idle.
+const DECAY = [0.119,0.086,0.074,0.14,0.092]
+const RATES = [
+ [0.6,0,0.6,0.7,0.4], [0,1,1,1.6,1], [1,1,0,1,1],
+ [1,0,1,1,0.5], [1,1,1.6,0,1], [1,0.8,1,1,0],
+ [1,0.7,1,1,0], [1.3,1.5,1.4,1,1], [1,1,1,1,1]
+]
+const BENEFIT = [1,0,2,1,3,4,4]
+const GAIN = [78,55,65,15,80,46,40]
+const TRIGGER = [55,43,45,43,55]
+const LIMIT = 6
+const STEP = 0.05
+const INTERACTIVE = [0,1,2,3,9,17,18,19]
+const DEFAULTS = [68.0,55.0,80.0,76.0,66.0]
 # model, footprint, approach cell, action index, scale, yaw
 const ITEMS = [
  ["bed_double_A",Rect2i(1,0,3,3),Vector2i(2,3),0,0.95,0],
@@ -15,7 +32,7 @@ const ITEMS = [
  ["cactus_medium_A",Rect2i(5,4,1,1),null,-1,1.05,0],
  ["shelf_B_large_decorated",Rect2i(1,4,2,1),null,-1,0.85,180],
  ["armchair_pillows",Rect2i(4,9,2,2),null,-1,0.86,-90],
- ["table_low",Rect2i(1,9,2,1),null,-1,0.85,0],
+ ["table_low",Rect2i(1,9,2,1),Vector2i(1,8),5,0.85,0],
  ["lamp_standing",Rect2i(0,6,1,1),null,-1,0.84,0],
  ["chair_A",Rect2i(11,8,1,1),null,-1,0.8,-90],
  ["kitchen",Rect2i(7,10,5,1),null,-1,1.0,0],
@@ -24,7 +41,8 @@ const ITEMS = [
  ["tree",Rect2i(15,1,1,1),null,-1,1.0,0],
  ["tree",Rect2i(15,9,1,1),null,-1,0.8,0],
  ["bench",Rect2i(14,4,2,1),Vector2i(14,5),3,1.0,0],
- ["toilet",Rect2i(7,4,1,1),null,-1,1.0,180]
+ ["toilet",Rect2i(7,4,1,1),Vector2i(7,3),4,1.0,180],
+ ["tv",Rect2i(4,6,2,1),Vector2i(5,7),6,1.0,0]
 ]
 var grid = AStarGrid2D.new()
 var walls = []
@@ -33,14 +51,26 @@ var cell = Vector2i(5,8)
 var path = []
 var fraction = 0.0
 var minutes = 480.0
-var needs = [68.0,55.0,80.0]
+var needs = DEFAULTS.duplicate()
 var uses = {}
 var target = -1
 var elapsed = 0.0
 var speed = 1
 var face = Vector2i.DOWN
 
-func _init():
+var autonomous = true
+var current = {}
+var queue = []
+var reservations = {}
+var history = []
+var next_choice = 490.0
+var cooldown = {}
+var remainder = 0.0
+var notice = ""
+var decisions = 0
+
+func _init(shared_reservations = {}):
+ reservations = shared_reservations
  grid.region = Rect2i(Vector2i.ZERO,SIZE)
  grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
  grid.update()
@@ -62,78 +92,250 @@ func _init():
 func free_cell(p):
  return grid.region.has_point(p) and not grid.is_point_solid(p)
 
-func select(p):
- if occupied.has(p): return interact(occupied[p])
- return route(p,-1)
+func low_need():
+ var worst = -1
+ for i in needs.size():
+  if needs[i]<=WARNING[i] and (worst<0 or needs[i]<needs[worst]): worst = i
+ return worst
 
-func interact(i):
- if i<0 or i>=ITEMS.size() or ITEMS[i][3]<0: return false
- return route(ITEMS[i][2],i)
+func busy(i):
+ return reservations.has(i) or reservations.has(ITEMS[i][2])
 
-func route(p,i):
- if not free_cell(p): return false
- var steps = grid.get_id_path(cell,p)
- if steps.is_empty(): return false
- cancel()
- steps.pop_front()
- path = steps
- target = i
+func task(i,p,automatic=false):
+ return {"id":i,"x":p.x,"z":p.y,"auto":automatic,"elapsed":0.0,"state":"等待"}
+
+func title(job):
+ return ACTIONS[ITEMS[job.id][3]] if job.id>=0 else "移動"
+
+func select(p,urgent=false):
+ if occupied.has(p): return interact(occupied[p],urgent)
+ if not free_cell(p):
+  notice = "無法抵達"
+  return false
+ # A new ground click replaces a previous walking destination.
+ if not current.is_empty() and target<0:
+  finish("取消")
+  urgent = true
+ return submit(task(-1,p),urgent)
+
+func interact(i,urgent=false):
+ if i not in INTERACTIVE:
+  notice = "無法使用"
+  return false
+ return submit(task(i,ITEMS[i][2]),urgent)
+
+func submit(job,urgent):
+ if not current.is_empty() and current.auto: finish("取消")
+ if not current.is_empty() and queue.size()>=LIMIT-1:
+  notice = "佇列已滿"
+  return false
+ if urgent and not current.is_empty():
+  var paused = current.duplicate()
+  paused.elapsed = elapsed
+  paused.state = "等待"
+  finish("中斷")
+  queue.push_front(paused)
+ if current.is_empty():
+  var ok = begin(job)
+  if not ok: advance()
+  return ok
+ queue.append(job)
  return true
 
-func cancel():
+func begin(job):
+ current = job
+ target = job.id
+ var p = Vector2i(job.x,job.z)
+ if target>=0 and busy(target):
+  finish("失敗","已占用")
+  return false
+ if not free_cell(p) or reservations.has(p):
+  finish("失敗","無法抵達")
+  return false
+ var steps = grid.get_id_path(cell,p)
+ if steps.is_empty():
+  finish("失敗","無法抵達")
+  return false
+ if target>=0:
+  reservations[target] = get_instance_id()
+  reservations[p] = get_instance_id()
+ steps.pop_front()
+ path = steps
+ elapsed = job.elapsed
+ current.state = "執行" if path.is_empty() else "尋路"
+ return true
+
+func finish(state,reason=""):
+ if current.is_empty(): return
+ if target>=0:
+  for key in [target,ITEMS[target][2]]:
+   if reservations.get(key)==get_instance_id(): reservations.erase(key)
+  cooldown[target] = minutes+(60 if state=="失敗" else 12)
+ current.state = state
+ if state=="失敗": notice = title(current)+"失敗 · "+reason
+ if state=="完成" and target>=0:
+  uses[str(target)] += 1
+  notice = title(current)+"完成"
+ remember(current)
+ current = {}
  path = []
  target = -1
  elapsed = 0.0
  fraction = 0.0
+ next_choice = minutes+8
+
+func remember(job):
+ history.append(job)
+ if history.size()>12: history.pop_front()
+
+func advance():
+ while current.is_empty() and not queue.is_empty():
+  begin(queue.pop_front())
+
+func cancel(index=0):
+ if index==0:
+  finish("取消")
+  advance()
+ elif index>0 and index<=queue.size():
+  var job = queue.pop_at(index-1)
+  job.state = "取消"
+  remember(job)
+
+func set_auto(value):
+ autonomous = value
+ if not current.is_empty() and current.auto and not value: cancel()
+ next_choice = minutes
 
 func action():
  return ITEMS[target][3] if target>=0 and path.is_empty() else -1
 
+func choose():
+ decisions += 1
+ next_choice = minutes+15
+ var best = -1
+ var score = 0.0
+ for i in INTERACTIVE:
+  if busy(i) or cooldown.get(i,0)>minutes: continue
+  var a = ITEMS[i][3]
+  var k = BENEFIT[a]
+  var deficit = TRIGGER[k]-needs[k]
+  var idle = a in [3,5,6] and needs[k]<83 and minutes>=cooldown.get("leisure",0)
+  if deficit<0 and not idle: continue
+  var dest = ITEMS[i][2]
+  if not free_cell(dest):
+   cooldown[i] = minutes+90
+   continue
+  var steps = grid.get_id_path(cell,dest)
+  if steps.is_empty():
+   cooldown[i] = minutes+90
+   continue
+  var value = minf(GAIN[a],100-needs[k])
+  var utility = 6+maxf(0,deficit)*2+value*0.45-steps.size()*0.35
+  if deficit<0: utility = 9-steps.size()*0.25
+  if needs[k]<=WARNING[k]: utility += 80
+  if a==3 and deficit>=0: utility *= 0.38
+  if not history.is_empty() and history.back().id==i: utility -= 6
+  if utility>score:
+   score = utility
+   best = i
+ if best>=0:
+  if ITEMS[best][3] in [3,5,6]: cooldown.leisure = minutes+165
+  begin(task(best,ITEMS[best][2],true))
+
 func tick(delta):
- var dt = delta*speed
- if dt<=0: return
- minutes += dt*3
- for i in 3: needs[i] = maxf(0,needs[i]-dt*[0.29,0.19,0.23][i])
+ if speed==0: return
+ remainder += delta*speed
+ while remainder+0.0000001>=STEP:
+  remainder -= STEP
+  step()
+
+func step():
+ var dt = STEP*3
+ minutes += dt
+ if current.is_empty() and autonomous and minutes>=next_choice: choose()
+ var a = action()
+ var rates = RATES[a if a>=0 else (8 if path.is_empty() else 7)]
+ for i in needs.size(): needs[i] = maxf(0,needs[i]-dt*DECAY[i]*rates[i])
+ if current.is_empty(): return
  if not path.is_empty():
-  fraction += dt*3.4
-  while not path.is_empty() and fraction>=1:
+  if not free_cell(path[0]):
+   finish("失敗","路線受阻")
+   advance()
+   return
+  fraction += STEP*3.4
+  if fraction>=1:
    face = path[0]-cell
    cell = path.pop_front()
    fraction -= 1
-  if path.is_empty(): fraction = 0.0
+   if path.is_empty():
+    fraction = 0.0
+    current.state = "執行"
   return
- var a = action()
- if a<0: return
- var index = [1,0,2,1][a]
- var gain = minf(dt*3,DURATION[a]-elapsed)
- elapsed += gain
- needs[index] = minf(100,needs[index]+gain*[78,55,65,15][a]/DURATION[a])
- if elapsed>=DURATION[a]:
-  uses[str(target)] += 1
-  cancel()
+ if a>=0:
+  var k = BENEFIT[a]
+  var part = minf(dt,DURATION[a]-elapsed)
+  elapsed += part
+  needs[k] = minf(100,needs[k]+part*GAIN[a]/DURATION[a])
+  if elapsed+0.000001<DURATION[a]: return
+ finish("完成")
+ advance()
 
 func snapshot():
- return {"version":1,"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),"uses":uses.duplicate(),"target":target if action()>=0 else -1,"elapsed":elapsed}
+ var jobs = queue.duplicate(true)
+ if not current.is_empty():
+  jobs.push_front(current.duplicate())
+  jobs[0].elapsed = elapsed
+ return {"version":2,"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
+  "uses":uses.duplicate(),"auto":autonomous,"jobs":jobs,"delay":maxf(0,next_choice-minutes)}
+
+func number(v):
+ return typeof(v) in [TYPE_INT,TYPE_FLOAT] and is_finite(v)
 
 func restore(data):
- if not data is Dictionary or data.get("version")!=1: return false
+ if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2): return false
+ var legacy = data.version==1
  var pos = data.get("cell")
  var values = data.get("needs")
- if not pos is Array or pos.size()!=2 or not values is Array or values.size()!=3: return false
+ if not pos is Array or pos.size()!=2 or not values is Array or values.size()!=(3 if legacy else 5): return false
  if not data.get("uses") is Dictionary: return false
- for v in values+pos+[data.get("minutes"),data.get("target"),data.get("elapsed")]+data.uses.values():
-  if typeof(v) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(v): return false
+ for v in values+pos+[data.get("minutes")]+data.uses.values():
+  if not number(v): return false
  var p = Vector2i(int(pos[0]),int(pos[1]))
  if not free_cell(p): return false
- cancel()
+ var jobs = data.get("jobs",[])
+ if not jobs is Array or not data.get("auto",false) is bool or not number(data.get("delay",0)): return false
+ if legacy:
+  jobs = []
+  if number(data.get("target")) and int(data.target) in INTERACTIVE:
+   var old = int(data.target)
+   if ITEMS[old][2]==p: jobs.append({"id":old,"elapsed":data.get("elapsed",0)})
+ finish("取消")
+ queue.clear()
+ history.clear()
+ cooldown.clear()
+ remainder = 0
  cell = p
  minutes = maxf(0,data.minutes)
- for i in 3: needs[i] = clampf(values[i],0,100)
+ needs = DEFAULTS.duplicate()
+ for i in values.size(): needs[i] = clampf(values[i],0,100)
  for key in uses: uses[key] = maxi(0,int(data.uses.get(key,0)))
- var i = int(data.target)
- if uses.has(str(i)) and ITEMS[i][2]==cell:
-  target = i
-  elapsed = clampf(data.elapsed,0,DURATION[action()])
+ autonomous = data.get("auto",false)
+ next_choice = minutes+clampf(data.get("delay",8),0,15)
+ for raw in jobs.slice(0,LIMIT):
+  if not raw is Dictionary or not number(raw.get("id")) or not number(raw.get("elapsed",0)): continue
+  var i = int(raw.id)
+  var dest
+  if i in INTERACTIVE: dest = ITEMS[i][2]
+  elif i==-1 and number(raw.get("x")) and number(raw.get("z")):
+   dest = Vector2i(int(raw.x),int(raw.z))
+  else: continue
+  if not free_cell(dest): continue
+  var automatic = raw.get("auto",false)==true
+  if automatic and (not autonomous or jobs.size()>1): continue
+  var job = task(i,dest,automatic)
+  if i>=0: job.elapsed = clampf(raw.get("elapsed",0),0,DURATION[ITEMS[i][3]])
+  queue.append(job)
+ advance()
  return true
 
 func save_game():

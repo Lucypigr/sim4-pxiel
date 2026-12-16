@@ -12,6 +12,15 @@ var top = HBoxContainer.new()
 var bottom = HBoxContainer.new()
 var clock
 var status
+var side = VBoxContainer.new()
+var tasks = []
+var toggle
+var priority
+var urgent = false
+var hint
+var alert
+var icon
+const HEIGHTS = {0:0.65,1:0.95,2:0.25,3:0.64,9:0.43,17:0.65,18:0.68,19:1.15}
 var meters = []
 var speeds = []
 var timer = 0.0
@@ -65,17 +74,36 @@ func _ready():
   add_child(row)
   row.add_theme_constant_override("separation",5)
  clock = chip(top,"",null,"18453f")
- for i in 3: meters.append(chip(top,"",null,["944732","705335","236768"][i]))
- for i in 3:
+ for i in 5: meters.append(chip(top,"",null,["944732","705335","236768","455980","67477c"][i]))
+ for i in 5:
   var bar = ColorRect.new()
-  bar.color = Color(["ffb589","ffda76","87e7cc"][i])
+  bar.color = Color(["ffb589","ffda76","87e7cc","abccff","ecc3ff"][i])
   meters[i].add_child(bar)
   bars.append(bar)
  for i in [0,1,4]:
   speeds.append(chip(top,["暫停","正常","加速"][speeds.size()],set_speed.bind(i)))
- for i in 4: chip(bottom,sim.ACTIONS[i],start.bind(i))
- status = chip(bottom,"取消",stop,"a64a36")
+ for id in [0,1,2,3,18,9,19]:
+  chip(bottom,sim.ACTIONS[sim.ITEMS[id][3]],start.bind(id))
+ add_child(side)
+ side.add_theme_constant_override("separation",4)
+ toggle = chip(side,"自主",toggle_auto)
+ priority = chip(side,"優先插入",toggle_priority,"805036")
+ status = chip(side,"",stop,"a64a36")
  status.custom_minimum_size.x = 148
+ for index in range(1,6):
+  tasks.append(chip(side,"",drop.bind(index),"345766"))
+ hint = chip(self,"",null,"805036")
+ alert = chip(self,"",null,"a53b35")
+ icon = chip(self,"!",null,"ffffff")
+ icon.add_theme_font_size_override("font_size",14)
+ icon.add_theme_color_override("font_color",Color.WHITE)
+ var badge = icon.get_theme_stylebox("normal")
+ badge.content_margin_left = 4
+ badge.content_margin_right = 4
+ icon.custom_minimum_size = Vector2(25,25)
+ for node in [hint,alert,icon]:
+  node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  node.visible = false
  chip(bottom,"旋轉",rotate_view)
  chip(bottom,"－",change_zoom.bind(0.83))
  chip(bottom,"＋",change_zoom.bind(1.2))
@@ -143,8 +171,21 @@ func reset():
  zoom = 1
  update_camera()
 
+func toggle_auto():
+ sim.set_auto(not sim.autonomous)
+ toast("自主生活已開啟" if sim.autonomous else "自主生活已關閉")
+
+func toggle_priority():
+ urgent = not urgent
+ if urgent: toast("選擇優先活動")
+
+func drop(index):
+ sim.cancel(index)
+ toast("已取消")
+
 func start(i):
- sim.interact(i)
+ sim.interact(i,urgent)
+ urgent = false
  ttl = 0
 
 func stop():
@@ -165,14 +206,16 @@ func floor_at(p):
 func pick(p):
  var hit = floor_at(p)
  # Check elevated interactive surfaces before resolving the floor cell.
- for i in [0,1,2,3,17]:
-  var height = {0:0.65,1:0.95,2:0.25,3:0.64,17:0.65}[i]
+ for i in HEIGHTS:
+  var height = HEIGHTS[i]
   var point = hit+camera.global_basis.z*height/camera.global_basis.z.y
   if sim.ITEMS[i][1].has_point(Vector2i(roundi(point.x),roundi(point.z))):
    start(i)
    return
  var cell = Vector2i(roundi(hit.x),roundi(hit.z))
- if sim.grid.region.has_point(cell) and not sim.select(cell): toast("無法抵達")
+ if sim.grid.region.has_point(cell):
+  sim.select(cell,urgent)
+  urgent = false
 
 func _unhandled_input(e):
  if e is InputEventMouseButton:
@@ -200,31 +243,58 @@ func _notification(what):
   sim.save_game()
 
 func _process(delta):
- var old = sim.target
  sim.tick(minf(delta,0.15))
  actor.animate(sim,house,delta)
  timer += delta
  ttl -= delta
- if old>=0 and sim.target<0:
-  toast(sim.ACTIONS[sim.ITEMS[old][3]]+"完成")
+ if sim.notice!="":
+  toast(sim.notice)
+  sim.notice = ""
   timer = 10
  if timer>=10:
   sim.save_game()
   timer = 0
  var m = int(sim.minutes)
  clock.text = ("第%d天 %02d:%02d"%[1+int(m/1440),int(m/60)%24,m%60])
- for i in 3:
-  meters[i].text = ["飢餓","精力","衛生"][i]+" "+str(roundi(sim.needs[i]))
+ for i in 5:
+  meters[i].modulate = Color("ff9573") if sim.needs[i]<=sim.WARNING[i] else Color.WHITE
+  meters[i].text = sim.NAMES[i]+" "+str(roundi(sim.needs[i]))
   bars[i].size = Vector2((meters[i].size.x-18)*sim.needs[i]/100,3)
   bars[i].position = Vector2(9,meters[i].size.y-7)
- status.text = "取消"
- if sim.target>=0:
+ toggle.text = "自主生活 · "+("開" if sim.autonomous else "關")
+ priority.text = "優先中 · 取消" if urgent else "優先插入"
+ status.disabled = sim.current.is_empty()
+ status.text = "像素日常"
+ if not status.disabled:
   var a = sim.action()
-  status.text = "取消 "+("移動" if a<0 else sim.ACTIONS[a]+" %d%%"%int(100*sim.elapsed/sim.DURATION[a]))
- elif ttl>0: status.text = message
- else: status.text = "像素日常"
- status.disabled = sim.target<0
+  var progress = "前往" if a<0 else ""
+  if sim.target<0: progress = ""
+  status.text = "× "+progress+sim.title(sim.current)
+  if a>=0: status.text += " %d%%"%int(100*sim.elapsed/sim.DURATION[a])
+ for j in tasks.size():
+  tasks[j].visible = j<sim.queue.size()
+  if tasks[j].visible: tasks[j].text = "×  %d  %s"%[j+2,sim.title(sim.queue[j])]
+ var low = sim.low_need()
+ alert.visible = low>=0
+ icon.visible = low>=0 or not status.disabled
+ if low>=0: alert.text = "! "+sim.ALERT[low]
+ if icon.visible:
+  icon.text = "!" if low>=0 else ["Z","食","浴","坐","廁","書","視","步"][sim.action()]
+  icon.get_theme_stylebox("normal").bg_color = Color("b73724") if low>=0 else Color("21544e")
+  icon.reset_size()
+  var head = camera.unproject_position(actor.gem.position)*size/Vector2(scene.size)
+  icon.position = (head-Vector2(icon.size.x*0.5,icon.size.y+3)).round()
+ actor.gem.visible = not icon.visible
+ hint.visible = ttl>0
+ hint.text = message
  for row in [top,bottom]:
   row.reset_size()
   row.scale = Vector2.ONE*minf(1,(size.x-12)/row.size.x)
   row.position = Vector2((size.x-row.size.x*row.scale.x)/2,8 if row==top else size.y-8-row.size.y*row.scale.y).round()
+ var offset = top.position.y+top.size.y*top.scale.y+6
+ side.reset_size()
+ side.scale = Vector2.ONE*minf(1,(bottom.position.y-offset-5)/side.size.y)
+ side.position = Vector2(7,offset)
+ for node in [alert,hint]:
+  node.reset_size()
+  node.position = Vector2(size.x-node.size.x-8,offset+(46 if node==hint and alert.visible else 0))

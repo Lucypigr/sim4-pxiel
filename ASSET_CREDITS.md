@@ -5,3 +5,7 @@
 - Quaternius [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) 及 [Women](https://quaternius.com/packs/ultimatemodularwomen.html) 官網標示 CC0。官方 Drive 的 Casual_Hoodie、Casual_2、Casual.gltf 下載均回報配額超限。未匯入，未核對骨架，未套用 KayKit Character Animations。
 - [Noto Sans CJK TC Regular](https://github.com/notofonts/noto-cjk) 2.004，Google，SIL OFL 1.1，已依介面文字製作 art/Days.otf 子集，見 art/OFL.txt。
 - [Godot 4.7.2 授權與第三方聲明](https://godotengine.org/license/)，MIT。使用官方單執行緒 Web 匯出模板。
+
+## M02
+
+重用 M01 的 KayKit Furniture Bits 1.0（Kay Lousberg，CC0）茶几與 book_set，以及原創馬桶。電視、櫃架、螢幕風景、手持書和新動作由 Pixel Days 以 GDScript 建模製作。KayKit 1.0 清單無電視模型，沒有再次下載素材。沿用 Noto Sans CJK TC 2.004，依新增介面重建字型子集。

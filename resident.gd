@@ -2,6 +2,7 @@ extends Node3D
 var arms = []
 var legs = []
 var body
+var book
 var gem
 var time = 0.0
 
@@ -31,6 +32,9 @@ func build(h):
   h.box(leg,0,-0.21,0,0.235,0.5,0.32,"264361")
   h.box(leg,0,-0.52,0.045,0.25,0.18,0.46,"fff0c9")
   legs.append(leg)
+ book = h.group(body,0,0.98,0.44)
+ h.box(book,0,0,0,0.65,0.35,0.09,"3d806e")
+ h.box(book,0,0.03,-0.04,0.59,0.32,0.07,"fff1c8")
  gem = h.box(h,0,2.6,0,0.26,0.26,0.26,"ffb521")
  gem.rotation.z = PI/4
  scale *= 0.89
@@ -53,6 +57,7 @@ func animate(s,h,delta):
  for j in 2:
   legs[j].rotation.x = swing*(1-j*2)
   arms[j].rotation.x = -legs[j].rotation.x
+ book.visible = a==5
  if a>=0:
   var center = h.objects[s.target].position
   rotation.y = 0
@@ -66,6 +71,16 @@ func animate(s,h,delta):
    2:
     position = center+Vector3(0,0.23,0.14)
     for arm in arms: arm.rotation.x = -2.4+sin(time*6)*0.4
+   4:
+    position = center+Vector3(0,0.18,-0.15)
+    rotation.y = PI
+    for leg in legs: leg.rotation.x = -PI/2
+   5:
+    book.rotation.x = -0.32+sin(time*2)*0.09
+    for arm in arms: arm.rotation.x = -1.32
+   6:
+    rotation.y = PI+0.14*sin(time*1.8)
+    arms[0].rotation.x = -0.5+0.3*sin(time*2)
    3:
     position = center+Vector3(0,0.11,0.28)
     for leg in legs: leg.rotation.x = -PI/2

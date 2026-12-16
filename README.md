@@ -1,10 +1,14 @@
-# 像素日常 Pixel Days · M01
+# 像素日常 Pixel Days · M02
 
 [開啟住宅](https://lucypigr.github.io/sim4-pxiel/) · [素材與授權](ASSET_CREDITS.md) · [交接](HANDOFF.md)
 
 橫向開啟支援 WebGL 2 的瀏覽器。點空地走動，拖曳平移，滑鼠滾輪或「＋」「－」縮放。「旋轉」每次轉 90 度，「置中」重設位置與縮放。
 
-點床、餐桌、淋浴底座、沙發或庭院長椅。下排也可直接選四種行為，點中央進度取消。上排可暫停、正常或加速四倍。三個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
+點床、餐桌、淋浴底座、沙發、長椅、馬桶、茶几書本或電視。下排也可直接指定活動。五條需求依次為飢餓、精力、衛生、如廁、娛樂。橘紅色與頭頂驚嘆號表示需求偏低。
+
+左側自主生活可切換。新遊戲預設開，舊存檔首次升級預設關。手動指令會取代自主活動。連續指定手動活動會依序執行，含當前任務最多六項。點左側任務的 × 取消。先點「優先插入」再選活動，會先做新活動，再接續原任務。滿六項時先取消一項。佇列等待時不預占家具。
+
+上排可暫停、正常或加速四倍。三個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
 
 ## 開發與驗證
 
@@ -15,7 +19,8 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --import
 timeout 20 godot --headless -s tests/life_test.gd
-timeout 20 godot --headless -s tests/home_test.gd
+timeout 30 godot --headless -s tests/home_test.gd
+timeout 20 godot --headless -s tests/ai_test.gd
 godot --headless --export-release Web build/index.html
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 ```
@@ -29,3 +34,8 @@ cat *.gd > /tmp/chars
 echo '0123456789 /:+-×%·' >> /tmp/chars
 pyftsubset /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --font-number=3 --text-file=/tmp/chars --output-file=art/Days.otf
 ```
+
+
+## 自主生活測試
+
+`godot --headless -s tests/scenario.gd -- 12 54 45 40 20 7` 依序指定飢餓、精力、衛生、如廁、娛樂初始值與天數。快速模擬 1 至 30 天並每天印出需求及累計使用次數，不讀寫玩家存檔。調整 life.gd 頂部的 DECAY、RATES、WARNING、TRIGGER、BENEFIT、GAIN 和 DURATION 可改變平衡。

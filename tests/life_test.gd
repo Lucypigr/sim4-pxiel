@@ -2,6 +2,7 @@ extends SceneTree
 const Life = preload("res://life.gd")
 func _init():
  var s = Life.new()
+ s.set_auto(false)
  for x in s.SIZE.x:
   for z in s.SIZE.y:
    var p = Vector2i(x,z)

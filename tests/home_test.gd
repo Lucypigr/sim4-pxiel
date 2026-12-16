@@ -15,8 +15,8 @@ func run():
  for turn in 4:
   home.rotate_view()
   home.change_zoom(1.13)
-  for i in [0,1,2,3,17]:
-   var point = home.house.objects[i].position+Vector3.UP*[0.65,0.95,0.25,0.64][home.sim.ITEMS[i][3]]
+  for i in [0,1,2,3,17,9,18,19]:
+   var point = home.house.objects[i].position+Vector3.UP*home.HEIGHTS[i]
    home.pick(home.camera.unproject_position(point)*home.size/Vector2(home.scene.size))
    assert(home.sim.target==i)
    home.set_speed(4)

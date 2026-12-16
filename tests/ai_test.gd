@@ -1,0 +1,85 @@
+extends SceneTree
+const Life = preload("res://life.gd")
+
+func scenario(values):
+ var s = Life.new()
+ s.needs = values.duplicate()
+ s.set_auto(true)
+ return s
+
+func _init():
+ var sim = scenario([12,54,45,40,20])
+ var start = sim.minutes
+ var lowest = 100.0
+ for hour in 168:
+  sim.tick(20)
+  lowest = minf(lowest,sim.needs.min())
+  assert(sim.needs.min()>0 and sim.needs.max()<=100)
+  assert(sim.reservations.size()<=2)
+ assert(abs(sim.minutes-start-10080)<0.001)
+ for key in ["0","1","2","18","9","19"]: assert(sim.uses[key]>0)
+ print("7 days ",sim.uses," hourly min ",lowest," decisions ",sim.decisions)
+ assert(sim.decisions<1000)
+ var shared = {}
+ var first = Life.new(shared)
+ var other = Life.new(shared)
+ assert(first.interact(9))
+ assert(not other.interact(9) and other.history.back().state=="失敗")
+ other.needs = [80,80,80,80,2]
+ other.set_auto(true)
+ other.tick(0.1)
+ assert(other.target==19 and shared.size()==4)
+ first.cancel()
+ other.cancel()
+ assert(shared.is_empty())
+ var blocked = scenario([80,80,80,80,2])
+ blocked.grid.set_point_solid(blocked.ITEMS[19][2])
+ blocked.tick(0.1)
+ assert(blocked.target==9 and blocked.cooldown.has(19))
+ blocked.grid.set_point_solid(blocked.path[0])
+ blocked.tick(0.1)
+ assert(blocked.reservations.is_empty() and blocked.history.back().state=="失敗")
+ var s = scenario([5,75,70,75,60])
+ s.tick(0.1)
+ assert(s.target==1 and s.current.auto)
+ assert(s.interact(0) and s.target==0 and not s.busy(1))
+ for i in [1,2,3,18,9]: assert(s.interact(i))
+ assert(not s.interact(19) and s.queue.size()==5)
+ s.cancel(4)
+ s.tick(5)
+ var progress = s.elapsed
+ assert(progress>0)
+ assert(s.interact(19,true) and s.target==19 and not s.busy(0))
+ var copy = Life.new()
+ assert(copy.restore(JSON.parse_string(JSON.stringify(s.snapshot()))))
+ assert(copy.autonomous and copy.target==19 and copy.queue.size()==5)
+ copy.cancel()
+ assert(copy.target==0 and is_equal_approx(copy.elapsed,progress))
+ copy.set_auto(false)
+ copy.tick(100)
+ assert(copy.current.is_empty() and copy.reservations.is_empty())
+ for key in ["0","1","2","3","9"]: assert(copy.uses[key]==1)
+ var legacy = {"version":1,"cell":[2,3],"minutes":567,"needs":[12,34,56],"uses":{"0":3},"target":0,"elapsed":31}
+ assert(s.restore(JSON.parse_string(JSON.stringify(legacy))))
+ assert(s.needs==[12.0,34.0,56.0,76.0,66.0] and not s.autonomous and s.target==0)
+ assert(s.elapsed==31 and s.minutes==567 and s.uses["0"]==3)
+ var normal = Life.new()
+ var fast = Life.new()
+ fast.speed = 0
+ fast.tick(600)
+ assert(normal.snapshot()==fast.snapshot())
+ fast.speed = 4
+ for i in 600: fast.tick(0.05)
+ normal.tick(120)
+ assert(normal.snapshot()==fast.snapshot())
+ for id in [0,1,2,18,9,19]:
+  var unit = Life.new()
+  unit.set_auto(false)
+  unit.needs.fill(10.0)
+  unit.tick(1)
+  assert(unit.needs.max()<10 and unit.low_need()>=0)
+  unit.interact(id)
+  unit.tick(40)
+  assert(unit.needs[unit.BENEFIT[unit.ITEMS[id][3]]]>30)
+ print("PASS utility alternatives, locks, preemption, save v1/v2, speed and needs")
+ quit()
