@@ -18,3 +18,4 @@
 - tests/ai_test.gd 連續推進 10,080 分鐘，434 次決策。每小時抽樣最低 29.58。睡眠 9、進食 24、洗澡 13、如廁 23、閱讀 9、電視 22、坐下 18 次。通過手動優先、滿列、取消與釋放、不可達及占用替代、時間倍率、五項恢復、v1 遷移和 v2 重建。
 - 既有 life_test、home_test 通過，含四個視角、八個家具互動點。tests/scenario.gd 可調初始數值與天數。單人原型，尚未驗證 iPhone Safari 實機。
 - Chromium 156 WebGL 2 單執行緒匯出，1280×720 滑鼠排程、取消及優先插入通過。844×390 觸控模擬關閉自主、暫停、排六項、手動存檔、重載、取消第六項、優先看電視、取消並返回原任務通過。無阻斷性錯誤。[桌面](m02-pc.png) · [手機](m02-six.png)
+- 已寫入 main 4f474aa，發布 gh-pages ed9c058。[Pages 工作流程成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49843512489)。正式站 version.txt 與 index.pck 逐一核對相符。正式站觸控模擬顯示看電視 21%、閱讀排第二、娛樂升至 74。[實際截圖](m02-live.png)
