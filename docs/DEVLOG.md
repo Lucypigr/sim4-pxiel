@@ -27,3 +27,4 @@
 - Godot 4.7.2 四組測試通過。八種食譜皆可吃完，逐一檢查五階段共 40 個中斷點的取消和重載。食材不足、成品份數、過期、補給、家務清潔、優先插入、v1 與 v2 遷移、四向家具選單及動態道具通過。
 - 連續七日模擬 10,080 分鐘，280 次決策，每小時抽樣最低需求 29.58。另按活動追蹤，執行 13 次烹飪、21 次用餐，五種家務均有執行。未驗證 iPhone Safari 實機。
 - Chromium 156 WebGL 2（SwiftShader），1280×720 滑鼠、844×390 模擬觸控均完成炒飯。另以觸控驗證洗碗使髒餐具 1 → 0、整潔 95% → 100%。[食譜](m03-recipes.png) · [烹飪](m03-cooking.png) · [用餐](m03-dinner.png)
+- 已寫入 main e9d1161，發布 gh-pages 88ef54e。[GitHub Pages 部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49858001711)。正式站版本與 index.pck 核對一致，觸控模擬成功指定炒飯並前往冰箱。[正式站截圖](m03-live.png)

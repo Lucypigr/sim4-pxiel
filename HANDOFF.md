@@ -8,3 +8,5 @@ Godot 4.7.2 Compatibility，main 為原始碼，gh-pages 保存單執行緒 Web�
 - user://days.json v3 可讀 v1、v2，保留舊需求、時間、可恢復的行為與佇列。舊角色在新增占地時移到對應操作格。讀檔會重新尋路並恢復正常速度。
 - README 有完整回歸指令。tests/household_test.gd 涵蓋八道料理共 40 個階段的重載與取消、剩餐、髒污、舊存檔及緊急需求。詳見 docs/DEVLOG.md。
 - 下一步補 iPhone Safari 實機驗證。單人原型，M07 前免費補給，尚無正式經濟。
+
+正式站已核對 e9d1161 → gh-pages 88ef54e，後續提交只補驗收紀錄。
