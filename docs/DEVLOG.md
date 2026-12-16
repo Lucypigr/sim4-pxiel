@@ -19,3 +19,11 @@
 - 既有 life_test、home_test 通過，含四個視角、八個家具互動點。tests/scenario.gd 可調初始數值與天數。單人原型，尚未驗證 iPhone Safari 實機。
 - Chromium 156 WebGL 2 單執行緒匯出，1280×720 滑鼠排程、取消及優先插入通過。844×390 觸控模擬關閉自主、暫停、排六項、手動存檔、重載、取消第六項、優先看電視、取消並返回原任務通過。無阻斷性錯誤。[桌面](m02-pc.png) · [手機](m02-six.png)
 - 已寫入 main 4f474aa，發布 gh-pages ed9c058。[Pages 工作流程成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49843512489)。正式站 version.txt 與 index.pck 逐一核對相符。正式站觸控模擬顯示看電視 21%、閱讀排第二、娛樂升至 74。[實際截圖](m02-live.png)
+
+## 2026-12-17（台灣） M03｜家具互動、烹飪與日常生活 v0.3.0
+
+- 新增家具選單、八種料理、庫存與批次剩餐、五項家務及環境整潔度。household.gd 維護資料和結算，life.gd 串接 AI、佇列、占用及 v3 存檔。home.gd、house.gd、props.gd、resident.gd 負責選單、物件與動畫。
+- 已核對 KayKit Restaurant Bits 1.0 CC0，新增 13 模型、13 相依 bin、1 張共用貼圖。原創家務道具沿用居民關節。
+- Godot 4.7.2 四組測試通過。八種食譜皆可吃完，逐一檢查五階段共 40 個中斷點的取消和重載。食材不足、成品份數、過期、補給、家務清潔、優先插入、v1 與 v2 遷移、四向家具選單及動態道具通過。
+- 連續七日模擬 10,080 分鐘，280 次決策，每小時抽樣最低需求 29.58。另按活動追蹤，執行 13 次烹飪、21 次用餐，五種家務均有執行。未驗證 iPhone Safari 實機。
+- Chromium 156 WebGL 2（SwiftShader），1280×720 滑鼠、844×390 模擬觸控均完成炒飯。另以觸控驗證洗碗使髒餐具 1 → 0、整潔 95% → 100%。[食譜](m03-recipes.png) · [烹飪](m03-cooking.png) · [用餐](m03-dinner.png)

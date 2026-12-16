@@ -19,7 +19,8 @@ const GAIN = [78,55,65,15,80,46,40]
 const TRIGGER = [55,43,45,43,55]
 const LIMIT = 6
 const STEP = 0.05
-const INTERACTIVE = [0,1,2,3,9,17,18,19]
+const INTERACTIVE = [0,1,2,3,7,9,17,18,19]
+var home = preload("res://household.gd").new()
 const DEFAULTS = [68.0,55.0,80.0,76.0,66.0]
 # model, footprint, approach cell, action index, scale, yaw
 const ITEMS = [
@@ -30,19 +31,24 @@ const ITEMS = [
  ["cabinet_medium_decorated",Rect2i(4,0,2,1),null,-1,0.9,0],
  ["lamp_standing",Rect2i(0,0,1,1),null,-1,0.85,0],
  ["cactus_medium_A",Rect2i(5,4,1,1),null,-1,1.05,0],
- ["shelf_B_large_decorated",Rect2i(1,4,2,1),null,-1,0.85,180],
+ ["shelf_B_large_decorated",Rect2i(1,4,2,1),Vector2i(1,3),5,0.85,180],
  ["armchair_pillows",Rect2i(4,9,2,2),null,-1,0.86,-90],
  ["table_low",Rect2i(1,9,2,1),Vector2i(1,8),5,0.85,0],
  ["lamp_standing",Rect2i(0,6,1,1),null,-1,0.84,0],
  ["chair_A",Rect2i(11,8,1,1),null,-1,0.8,-90],
- ["kitchen",Rect2i(7,10,5,1),null,-1,1.0,0],
- ["sink",Rect2i(7,0,2,1),null,-1,1.0,0],
+ ["kitchen",Rect2i(10,10,2,1),Vector2i(10,9),8,1.0,0],
+ ["sink",Rect2i(7,0,2,1),Vector2i(8,1),12,1.0,0],
  ["cactus_medium_A",Rect2i(11,4,1,1),null,-1,1.2,0],
  ["tree",Rect2i(15,1,1,1),null,-1,1.0,0],
  ["tree",Rect2i(15,9,1,1),null,-1,0.8,0],
  ["bench",Rect2i(14,4,2,1),Vector2i(14,5),3,1.0,0],
  ["toilet",Rect2i(7,4,1,1),Vector2i(7,3),4,1.0,180],
- ["tv",Rect2i(4,6,2,1),Vector2i(5,7),6,1.0,0]
+ ["tv",Rect2i(4,6,2,1),Vector2i(5,7),6,1.0,0],
+ ["fridge",Rect2i(7,6,1,2),Vector2i(8,6),7,1.0,90],
+ ["stove",Rect2i(7,10,2,1),Vector2i(8,9),9,1.0,0],
+ ["basin",Rect2i(9,10,1,1),Vector2i(9,9),12,1.0,0],
+ ["bin",Rect2i(13,6,1,1),Vector2i(13,7),14,1.0,0],
+ ["washer",Rect2i(11,3,1,1),Vector2i(10,3),16,1.0,-90]
 ]
 var grid = AStarGrid2D.new()
 var walls = []
@@ -104,7 +110,72 @@ func busy(i):
 func task(i,p,automatic=false):
  return {"id":i,"x":p.x,"z":p.y,"auto":automatic,"elapsed":0.0,"state":"等待"}
 
+func duration(job):
+ if job.get("sofa",false): return DURATION[6]
+ var a = job.get("op",-1)
+ if a==9: return home.RECIPES[job.r][2]
+ if a>=7: return home.TIMES[a-7]
+ return DURATION[ITEMS[job.id][3]]
+
+func work(op,r=-1,uid=-1,automatic=false,station=-1):
+ var i = 13 if station==13 and op==12 else home.STATIONS[op-7]
+ var job = task(i,ITEMS[i][2],automatic)
+ job.merge({"op":op,"r":r,"uid":uid})
+ return job
+
+func order(op,r=-1,urgent=false,uid=-1,station=-1):
+ if op<7 or op>20 or op in [8,9,10]: return false
+ if op==7 and (r<0 or r>=home.RECIPES.size()): return false
+ if op==11:
+  var m = home.meal(uid)
+  if m.is_empty():
+   notice = "沒有剩餐"
+   return false
+  uid = m.uid
+  r = m.r
+ var job = work(op,r,uid,false,station)
+ var reason = home.reason(job)
+ if reason!="":
+  notice = reason
+  return false
+ return submit(job,urgent)
+
+func available(i):
+ var p = ITEMS[i][2]
+ return not busy(i) and cooldown.get(i,0)<=minutes and free_cell(p) and not grid.get_id_path(cell,p).is_empty()
+
+func routine(best,score):
+ var hungry = needs[0]<TRIGGER[0]
+ if hungry and (best==1 or best<0 or (needs[0]<=WARNING[0] and needs[0]==needs.min())):
+  if available(1) and not home.meals.is_empty():
+   var m = home.meals[0]
+   begin(work(11,m.r,m.uid,true))
+   return true
+  if available(20):
+   if needs.min()>28 and available(12) and available(21) and available(1):
+    for r in [4,5,7,3,6,0,2,1]:
+     if home.can_pay(r):
+      begin(work(7,r,-1,true))
+      return true
+   if best!=1:
+    begin(work(20,-1,-1,true))
+    return true
+ if low_need()>=0 or needs.min()<32 or score>=18: return false
+ var value = 0.0
+ var pick = -1
+ for a in home.CHORES:
+  var priority = home.dirt[a-13]*[5,4,2,6,8][a-13]
+  if priority>=4 and priority>value and available(home.STATIONS[a-7]):
+   value = priority
+   pick = a
+ if pick<0: return false
+ begin(work(pick,-1,-1,true))
+ return true
+
 func title(job):
+ if job.has("op"):
+  return home.LABELS[job.op-7]+(home.RECIPES[job.r][0] if job.r>=0 else "")
+ if job.get("sofa",false): return "看電視"
  return ACTIONS[ITEMS[job.id][3]] if job.id>=0 else "移動"
 
 func select(p,urgent=false):
@@ -118,11 +189,13 @@ func select(p,urgent=false):
   urgent = true
  return submit(task(-1,p),urgent)
 
-func interact(i,urgent=false):
+func interact(i,urgent=false,sofa=false):
  if i not in INTERACTIVE:
   notice = "無法使用"
   return false
- return submit(task(i,ITEMS[i][2]),urgent)
+ var job = task(i,ITEMS[i][2])
+ if sofa and i==3: job.sofa = true
+ return submit(job,urgent)
 
 func submit(job,urgent):
  if not current.is_empty() and current.auto: finish("取消")
@@ -145,6 +218,10 @@ func submit(job,urgent):
 func begin(job):
  current = job
  target = job.id
+ var failure = home.reason(job)
+ if failure!="":
+  finish("失敗",failure)
+  return false
  var p = Vector2i(job.x,job.z)
  if target>=0 and busy(target):
   finish("失敗","已占用")
@@ -171,6 +248,7 @@ func finish(state,reason=""):
   for key in [target,ITEMS[target][2]]:
    if reservations.get(key)==get_instance_id(): reservations.erase(key)
   cooldown[target] = minutes+(60 if state=="失敗" else 12)
+ if state in ["取消","失敗"]: home.refund(current)
  current.state = state
  if state=="失敗": notice = title(current)+"失敗 · "+reason
  if state=="完成" and target>=0:
@@ -198,6 +276,7 @@ func cancel(index=0):
   advance()
  elif index>0 and index<=queue.size():
   var job = queue.pop_at(index-1)
+  home.refund(job)
   job.state = "取消"
   remember(job)
 
@@ -207,7 +286,9 @@ func set_auto(value):
  next_choice = minutes
 
 func action():
- return ITEMS[target][3] if target>=0 and path.is_empty() else -1
+ if target<0 or not path.is_empty(): return -1
+ if current.get("sofa",false): return 6
+ return current.get("op",ITEMS[target][3])
 
 func choose():
  decisions += 1
@@ -238,6 +319,7 @@ func choose():
   if utility>score:
    score = utility
    best = i
+ if routine(best,score): return
  if best>=0:
   if ITEMS[best][3] in [3,5,6]: cooldown.leisure = minutes+165
   begin(task(best,ITEMS[best][2],true))
@@ -252,10 +334,15 @@ func tick(delta):
 func step():
  var dt = STEP*3
  minutes += dt
+ home.age(minutes)
+ if current.get("auto",false) and current.get("op",-1) in home.CHORES and low_need()>=0:
+  finish("取消")
+  next_choice = minutes
  if current.is_empty() and autonomous and minutes>=next_choice: choose()
  var a = action()
- var rates = RATES[a if a>=0 else (8 if path.is_empty() else 7)]
+ var rates = RATES[a if a>=0 and a<7 else (8 if path.is_empty() else 7)]
  for i in needs.size(): needs[i] = maxf(0,needs[i]-dt*DECAY[i]*rates[i])
+ if home.clean()<70: needs[4] = maxf(0,needs[4]-dt*(70-home.clean())*0.001)
  if current.is_empty(): return
  if not path.is_empty():
   if not free_cell(path[0]):
@@ -271,12 +358,29 @@ func step():
     fraction = 0.0
     current.state = "執行"
   return
- if a>=0:
+ if a>=7:
+  elapsed += dt
+  if elapsed+0.000001<duration(current): return
+  var failure = home.reason(current)
+  if failure!="":
+   finish("失敗",failure)
+   advance()
+   return
+  home.complete(current,needs,minutes)
+  if a in [7,8,9,10]:
+   var follow = work(a+1,current.r,current.uid,current.auto)
+   finish("階段完成")
+   if not begin(follow): advance()
+   return
+ elif a>=0:
   var k = BENEFIT[a]
   var part = minf(dt,DURATION[a]-elapsed)
   elapsed += part
   needs[k] = minf(100,needs[k]+part*GAIN[a]/DURATION[a])
   if elapsed+0.000001<DURATION[a]: return
+  if a==0: home.dirt[4] = 1
+  if a==1: home.dirt[0] += 1
+  if a==2: home.dirt[3] += 1
  finish("完成")
  advance()
 
@@ -285,14 +389,14 @@ func snapshot():
  if not current.is_empty():
   jobs.push_front(current.duplicate())
   jobs[0].elapsed = elapsed
- return {"version":2,"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
+ return {"version":3,"house":home.snapshot(),"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
   "uses":uses.duplicate(),"auto":autonomous,"jobs":jobs,"delay":maxf(0,next_choice-minutes)}
 
 func number(v):
  return typeof(v) in [TYPE_INT,TYPE_FLOAT] and is_finite(v)
 
 func restore(data):
- if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2): return false
+ if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=3): return false
  var legacy = data.version==1
  var pos = data.get("cell")
  var values = data.get("needs")
@@ -301,6 +405,7 @@ func restore(data):
  for v in values+pos+[data.get("minutes")]+data.uses.values():
   if not number(v): return false
  var p = Vector2i(int(pos[0]),int(pos[1]))
+ if data.version<3 and occupied.get(p,-1) in [20,23,24]: p = ITEMS[occupied[p]][2]
  if not free_cell(p): return false
  var jobs = data.get("jobs",[])
  if not jobs is Array or not data.get("auto",false) is bool or not number(data.get("delay",0)): return false
@@ -309,7 +414,11 @@ func restore(data):
   if number(data.get("target")) and int(data.target) in INTERACTIVE:
    var old = int(data.target)
    if ITEMS[old][2]==p: jobs.append({"id":old,"elapsed":data.get("elapsed",0)})
+ var restored = preload("res://household.gd").new()
+ restored.next_hour = data.minutes+60
+ if data.version==3 and not restored.restore(data.get("house")): return false
  finish("取消")
+ home = restored
  queue.clear()
  history.clear()
  cooldown.clear()
@@ -325,7 +434,19 @@ func restore(data):
   if not raw is Dictionary or not number(raw.get("id")) or not number(raw.get("elapsed",0)): continue
   var i = int(raw.id)
   var dest
-  if i in INTERACTIVE: dest = ITEMS[i][2]
+  var op = -1
+  var recipe = -1
+  var uid = -1
+  if data.version==3 and raw.has("op"):
+   if not number(raw.op) or not number(raw.get("r")) or not number(raw.get("uid")): continue
+   op = int(raw.op)
+   recipe = int(raw.r)
+   uid = int(raw.uid)
+   if op<7 or op>20 or (home.STATIONS[op-7]!=i and not (op==12 and i==13)): continue
+   if op<=11 and (recipe<0 or recipe>=home.RECIPES.size()): continue
+   if op>11: recipe = -1
+   dest = ITEMS[i][2]
+  elif i in INTERACTIVE: dest = ITEMS[i][2]
   elif i==-1 and number(raw.get("x")) and number(raw.get("z")):
    dest = Vector2i(int(raw.x),int(raw.z))
   else: continue
@@ -333,7 +454,9 @@ func restore(data):
   var automatic = raw.get("auto",false)==true
   if automatic and (not autonomous or jobs.size()>1): continue
   var job = task(i,dest,automatic)
-  if i>=0: job.elapsed = clampf(raw.get("elapsed",0),0,DURATION[ITEMS[i][3]])
+  if op>=7: job = work(op,recipe,uid,automatic,i)
+  if i==3 and raw.get("sofa",false)==true: job.sofa = true
+  if i>=0: job.elapsed = clampf(raw.get("elapsed",0),0,30 if job.has("sofa") else duration(job))
   queue.append(job)
  advance()
  return true

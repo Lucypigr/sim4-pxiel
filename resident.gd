@@ -62,11 +62,13 @@ func animate(s,h,delta):
   var center = h.objects[s.target].position
   rotation.y = 0
   match a:
-   0:
+   0,18:
     position = center+Vector3(0,0.98,1.04)
     body.rotation.x = -PI/2
-   1:
+   1,11:
+    position = center+Vector3(-0.49,0.1,1.4)
     rotation.y = PI
+    for leg in legs: leg.rotation.x = -PI/2
     arms[1].rotation.x = -1.8+sin(time*5)*0.65
    2:
     position = center+Vector3(0,0.23,0.14)
@@ -79,13 +81,23 @@ func animate(s,h,delta):
     book.rotation.x = -0.32+sin(time*2)*0.09
     for arm in arms: arm.rotation.x = -1.32
    6:
-    rotation.y = PI+0.14*sin(time*1.8)
+    if s.target==3:
+     position = center+Vector3(0,0.11,0.28)
+     rotation.y = 1.45
+     for leg in legs: leg.rotation.x = -PI/2
+    else: rotation.y = PI+0.14*sin(time*1.8)
     arms[0].rotation.x = -0.5+0.3*sin(time*2)
+   7,8,9,10,12,13,14,15,16,17,19,20:
+    var dir_to = center-position
+    rotation.y = atan2(dir_to.x,dir_to.z)
+    if a==15: rotation.y = 1.1+sin(time*4)*0.56
+    if a in [8,12,13,16,17]: body.rotation.x = 0.18+sin(time*5)*0.08
+    for j in 2: arms[j].rotation.x = -1.48+sin(time*(9 if a==8 else 5)+j)*0.34
    3:
     position = center+Vector3(0,0.11,0.28)
     for leg in legs: leg.rotation.x = -PI/2
  for j in h.drops.size():
   h.drops[j].visible = a==2
   h.drops[j].position.y = 2.2-fmod(time*3+j*0.37,1.92)
- gem.position = position+Vector3(0,(1.05 if a==0 else 2.35)+0.1*sin(time*3),-0.9 if a==0 else 0.0)
+ gem.position = position+Vector3(0,(1.05 if a in [0,18] else 2.35)+0.1*sin(time*3),-0.9 if a in [0,18] else 0.0)
  gem.rotation.y = time*2

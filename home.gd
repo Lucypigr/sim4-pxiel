@@ -20,7 +20,7 @@ var urgent = false
 var hint
 var alert
 var icon
-const HEIGHTS = {0:0.65,1:0.95,2:0.25,3:0.64,9:0.43,17:0.65,18:0.68,19:1.15}
+const HEIGHTS = {20:1.35,21:1.16,22:1.1,12:1.14,23:1.0,24:1.1,7:0.8,13:1.1,0:0.65,1:0.95,2:0.25,3:0.64,9:0.43,17:0.65,18:0.68,19:1.15}
 var meters = []
 var speeds = []
 var timer = 0.0
@@ -30,6 +30,91 @@ var dragged = false
 var message = ""
 var ttl = 0.0
 var bars = []
+
+# Commands below zero navigate, 0..6 use the original interactions, 7+ use household jobs.
+const MENUS = {
+ 0:["床鋪",["睡覺",0],["小睡",18],["整理床鋪",17]],
+ 1:["餐桌",["坐下吃簡餐",1],["享用剩餐",-2]],
+ 2:["淋浴",["洗澡",2]],
+ 3:["沙發",["休息",3],["看電視",6]],
+ 7:["書櫃",["閱讀",5]],
+ 9:["茶几",["閱讀",5]],
+ 12:["料理台",["準備食材與料理",-1]],
+ 13:["浴室水槽",["洗手",12]],
+ 17:["庭院長椅",["坐下",3]],
+ 18:["馬桶",["如廁",4]],
+ 19:["電視",["看電視",6]],
+ 20:["冰箱",["拿食材做料理",-1],["簡單餐點",20],["享用剩餐",-2],["免費補給",19]],
+ 21:["爐具",["烹飪料理",-1]],
+ 22:["廚房水槽",["洗手",12],["洗碗",13]],
+ 23:["垃圾桶",["倒垃圾",14],["掃地",15]],
+ 24:["洗衣機",["清洗衣物",16]],
+ -3:["家務",["洗碗",13],["倒垃圾",14],["掃地",15],["洗衣",16],["整理床鋪",17],["洗手",12]]
+}
+var props = preload("res://props.gd").new()
+var overlay = ColorRect.new()
+var sheet = VBoxContainer.new()
+var page = -99
+var clean_button
+
+func open_menu(id):
+ page = id
+ overlay.show()
+ for child in sheet.get_children():
+  sheet.remove_child(child)
+  child.queue_free()
+ var data = sim.home
+ var heading = "食譜 · 取材 → 備料 → 料理 → 盛盤 → 用餐" if id==-1 else ("剩餘餐點" if id==-2 else MENUS[id][0])
+ chip(sheet,heading,null,"153a38")
+ if id in [-1,20,12,21]:
+  var stock = []
+  for k in data.FOOD.size(): stock.append(data.FOOD[k]+" "+str(data.stock[k]))
+  chip(sheet,"   ".join(stock),null,"376e60")
+ if id in [-3,22,23,24,0]:
+  var counts = []
+  for k in 5: counts.append(data.DIRT[k]+" "+str(ceili(data.dirt[k])))
+  chip(sheet,"   ".join(counts),null,"376e60")
+ var grid = GridContainer.new()
+ grid.columns = 2
+ sheet.add_child(grid)
+ if id==-1:
+  for r in data.RECIPES.size():
+   var recipe = data.RECIPES[r]
+   var title = "%s · 爐上%d分 · %d份 · 飽足 %d"%[recipe[0],recipe[2],recipe[4],recipe[3]]
+   title += "\n"+data.ingredients(r)+("" if data.can_pay(r) else " · 不足")
+   chip(grid,title,request.bind(7,r,-1),"21544e" if data.can_pay(r) else "884630")
+  chip(sheet,"免費補給",request.bind(19,-1,-1),"825432")
+ elif id==-2:
+  if data.meals.is_empty(): chip(grid,"沒有剩餐")
+  for m in data.meals.slice(0,8):
+   var text = "%s · %d份\n新鮮 %d · 品質 %d"%[data.RECIPES[m.r][0],m.left,data.freshness(m,sim.minutes),m.quality]
+   chip(grid,text,request.bind(11,m.r,m.uid))
+ else:
+  for item in MENUS[id].slice(1):
+   chip(grid,item[0],request.bind(item[1],-1,-1))
+ for b in grid.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ chip(sheet,"關閉",close_menu,"994831")
+ fit_menu()
+
+func close_menu():
+ overlay.hide()
+ page = -99
+
+func fit_menu():
+ sheet.reset_size()
+ sheet.scale = Vector2.ONE*minf(1,minf((size.x-16)/sheet.size.x,(size.y-16)/sheet.size.y))
+ sheet.position = ((size-sheet.size*sheet.scale)*0.5).round()
+
+func request(op,r,uid):
+ if op<0:
+  open_menu(op)
+  return
+ var id = page
+ close_menu()
+ if op<7: sim.interact(id,urgent,id==3 and op==6)
+ else: sim.order(op,r,urgent,uid,id)
+ urgent = false
+ ttl = 0
 
 func _ready():
  mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,6 +127,7 @@ func _ready():
  house.batch_static()
  house.add_child(actor)
  actor.build(house)
+ props.build(house,actor)
  scene.add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
  camera.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -109,6 +195,23 @@ func _ready():
  chip(bottom,"＋",change_zoom.bind(1.2))
  chip(bottom,"置中",reset)
  chip(bottom,"存檔",save_now)
+ var kitchen = chip(self,"料理",open_menu.bind(20),"874b30")
+ kitchen.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+ kitchen.offset_left = -111
+ kitchen.offset_right = -8
+ kitchen.offset_top = 56
+ kitchen.offset_bottom = 98
+ clean_button = chip(self,"家務",open_menu.bind(-3))
+ clean_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+ clean_button.offset_left = -111
+ clean_button.offset_right = -8
+ clean_button.offset_top = 103
+ clean_button.offset_bottom = 145
+ add_child(overlay)
+ overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ overlay.color = Color("112f35b9")
+ overlay.add_child(sheet)
+ overlay.hide()
  resized.connect(layout)
  layout()
  set_speed(1)
@@ -210,10 +313,13 @@ func pick(p):
   var height = HEIGHTS[i]
   var point = hit+camera.global_basis.z*height/camera.global_basis.z.y
   if sim.ITEMS[i][1].has_point(Vector2i(roundi(point.x),roundi(point.z))):
-   start(i)
+   open_menu(i)
    return
  var cell = Vector2i(roundi(hit.x),roundi(hit.z))
  if sim.grid.region.has_point(cell):
+  if sim.occupied.get(cell,-1) in MENUS:
+   open_menu(sim.occupied[cell])
+   return
   sim.select(cell,urgent)
   urgent = false
 
@@ -243,8 +349,11 @@ func _notification(what):
   sim.save_game()
 
 func _process(delta):
- sim.tick(minf(delta,0.15))
- actor.animate(sim,house,delta)
+ if overlay.visible: fit_menu()
+ else: sim.tick(minf(delta,0.15))
+ clean_button.text = "家務 "+str(sim.home.clean())+"%"
+ actor.animate(sim,house,0.0 if overlay.visible else delta)
+ props.update(house,sim,actor.time)
  timer += delta
  ttl -= delta
  if sim.notice!="":
@@ -270,7 +379,7 @@ func _process(delta):
   var progress = "前往" if a<0 else ""
   if sim.target<0: progress = ""
   status.text = "× "+progress+sim.title(sim.current)
-  if a>=0: status.text += " %d%%"%int(100*sim.elapsed/sim.DURATION[a])
+  if a>=0: status.text += " %d%%"%int(100*sim.elapsed/sim.duration(sim.current))
  for j in tasks.size():
   tasks[j].visible = j<sim.queue.size()
   if tasks[j].visible: tasks[j].text = "×  %d  %s"%[j+2,sim.title(sim.queue[j])]
@@ -279,7 +388,10 @@ func _process(delta):
  icon.visible = low>=0 or not status.disabled
  if low>=0: alert.text = "! "+sim.ALERT[low]
  if icon.visible:
-  icon.text = "!" if low>=0 else ["Z","食","浴","坐","廁","書","視","步"][sim.action()]
+  icon.text = "!"
+  if low<0:
+   var act = sim.action()
+   icon.text = ["Z","食","浴","坐","廁","書","視","取","備","煮","盤","食","手","洗","丟","掃","衣","床","Z","補","食","步"][act]
   icon.get_theme_stylebox("normal").bg_color = Color("b73724") if low>=0 else Color("21544e")
   icon.reset_size()
   var head = camera.unproject_position(actor.gem.position)*size/Vector2(scene.size)
@@ -297,4 +409,4 @@ func _process(delta):
  side.position = Vector2(7,offset)
  for node in [alert,hint]:
   node.reset_size()
-  node.position = Vector2(size.x-node.size.x-8,offset+(46 if node==hint and alert.visible else 0))
+  node.position = Vector2(size.x-node.size.x-8,151+(46 if node==hint and alert.visible else 0))

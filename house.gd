@@ -136,24 +136,39 @@ func build(s):
     box(n,0,2.3,-0.12,0.52,0.1,0.52,"62adbb")
     for j in 11:
      drops.append(box(n,cos(j*2.4)*0.42,1,sin(j*2.4)*0.42,0.045,0.21,0.045,"6dddfb"))
-   "sink","kitchen":
-    var kitchen = i==12
-    if kitchen: n.rotation.y = PI
-    var count = 5 if kitchen else 2
+   "fridge":
+    model(n,"restaurant/fridge_A",0,0,-0.1,0.83)
+   "washer","bin":
+    if i==24:
+     box(n,0,0.66,0,0.99,1.32,0.9,"fbf1db")
+     box(n,0,1.12,0.46,0.9,0.21,0.04,"487280")
+     for j in 3: box(n,0.31-j*0.16,1.12,0.5,0.09,0.08,0.04,"f7b94c")
+     for j in 4: box(n,0,0.57,0.47,0.67,0.67,0.06,"60899b").rotation.z = j*PI/8
+     box(n,0,0.57,0.51,0.49,0.49,0.05,"244162")
+    else:
+     box(n,0,0.5,0,0.78,1,0.78,"446964")
+     box(n,0,1,0,0.92,0.13,0.92,"30464e")
+     box(n,0,1.1,0,0.71,0.08,0.71,"58786b")
+     box(n,0,0.48,0.4,0.4,0.31,0.04,"e1c27c")
+   "sink","kitchen","basin","stove":
+    if i!=13: n.rotation.y = PI
+    var count = 1 if i==22 else 2
     for j in count:
      var x = j-(count-1)*0.5
      box(n,x,0.47,0,0.98,0.94,0.88,"42867b")
      box(n,x,0.48,0.45,0.88,0.77,0.06,"74b6a0")
      box(n,x,0.71,0.51,0.3,0.06,0.07,"ffce72")
     box(n,0,1,0,count,0.14,1,"fff0ce")
-    box(n,0,1.08,0,1.15,0.05,0.65,"7fa9ac")
-    box(n,0,1.26,-0.35,0.1,0.41,0.1,"425865")
-    box(n,0,1.46,-0.23,0.1,0.1,0.35,"425865")
-    if kitchen:
-     model(n,"cactus_medium_A",-1.9,1.07,0,0.73)
-     box(n,1.65,1.09,0,1.35,0.06,0.8,"34465a")
-     for x in [1.35,1.95]: box(n,x,1.14,0,0.43,0.05,0.46,"788995")
-    else: box(n,0,1.82,-0.41,1.25,1.1,0.07,"88cdd9")
+    if i==12:
+     model(n,"restaurant/cuttingboard",0.22,1.07,0,0.78)
+     model(n,"cactus_medium_A",-0.68,1.07,0,0.57)
+    elif i==21:
+     model(n,"restaurant/stove_multi_countertop",0,0.53,0,0.58)
+    else:
+     box(n,0,1.08,0,0.9,0.05,0.65,"7fa9ac")
+     box(n,0,1.26,-0.35,0.1,0.41,0.1,"425865")
+     box(n,0,1.46,-0.23,0.1,0.1,0.35,"425865")
+     if i==13: box(n,0,1.82,-0.41,1.25,1.1,0.07,"88cdd9")
    "bench":
     for x in [-0.7,0.7]: box(n,x,0.3,0,0.13,0.6,0.7,"695045")
     for j in 3: box(n,0,0.61,j*0.29-0.3,2,0.12,0.25,"d59054")
@@ -162,9 +177,8 @@ func build(s):
     model(n,data[0],0,0,0,1)
     if i==9: model(n,"book_set",0,0.43,0,0.5)
     if i==1:
-     for x in [-0.48,0.48]:
-      box(n,x,1.03,0,0.63,0.06,0.64,"fff9e2")
-      box(n,x,1.12,0,0.36,0.15,0.37,"e48042")
+     box(n,-0.52,0.54,1.53,0.8,0.12,0.7,"995c3f")
+     for side in [-0.29,0.29]: box(n,-0.52+side,0.26,1.53,0.1,0.52,0.58,"734e3c")
 
 # Static props share one draw per material. Keep rotating cutaway walls,
 # water and the subsequently created character independently animated.

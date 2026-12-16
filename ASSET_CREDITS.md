@@ -9,3 +9,15 @@
 ## M02
 
 重用 M01 的 KayKit Furniture Bits 1.0（Kay Lousberg，CC0）茶几與 book_set，以及原創馬桶。電視、櫃架、螢幕風景、手持書和新動作由 Pixel Days 以 GDScript 建模製作。KayKit 1.0 清單無電視模型，沒有再次下載素材。沿用 Noto Sans CJK TC 2.004，依新增介面重建字型子集。
+
+## M03 · KayKit Restaurant Bits 1.0
+
+Kay Lousberg，[作者頁](https://kaylousberg.itch.io/restaurant-bits) 與 [官方儲存庫固定版本](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0/tree/153c8a7535b48237854cb54ff6890679f8c574d1)。已核對 CC0 1.0，副本見 art/restaurant/LICENSE.txt。
+
+只從 addons/kaykit_restaurant_bits/Assets/gltf 選取 13 個 glTF 模型、13 個相依 bin 及 1 張共用 restaurantbits_texture.png。逐檔核對 Git blob。Godot 4.7.2 直接匯入。
+
+- 冰箱、砧板、爐具、煎鍋、切菜工具使用 fridge_A、cuttingboard、stove_multi_countertop、pan_A、knife。
+- 餐盤、髒餐盤、餐點、湯碗使用 plate、plate_dirty、food_dinner、stew_bowl。
+- 食材使用 food_ingredient_carrot、food_ingredient_steak、food_ingredient_lettuce、food_ingredient_bun。
+
+洗衣機、垃圾桶、掃具、其餘配菜與髒污由本專案程式建模。沿用原居民關節製作動作，沒有新增第三方動畫。依新增選單重建既有 Noto 字型子集。
