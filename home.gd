@@ -1,7 +1,7 @@
 extends Control
 var sim = preload("res://life.gd").new()
 var house = preload("res://house.gd").new()
-var actor = preload("res://resident.gd").new()
+var actor
 var scene = SubViewport.new()
 var camera = Camera3D.new()
 var screen = TextureRect.new()
@@ -20,7 +20,7 @@ var urgent = false
 var hint
 var alert
 var icon
-const HEIGHTS = {20:1.35,21:1.16,22:1.1,12:1.14,23:1.0,24:1.1,7:0.8,13:1.1,0:0.65,1:0.95,2:0.25,3:0.64,9:0.43,17:0.65,18:0.68,19:1.15}
+const HEIGHTS = {4:1.1,20:1.35,21:1.16,22:1.1,12:1.14,23:1.0,24:1.1,7:0.8,13:1.1,0:0.65,1:0.95,2:0.25,3:0.64,9:0.43,17:0.65,18:0.68,19:1.15}
 var meters = []
 var speeds = []
 var timer = 0.0
@@ -51,18 +51,98 @@ const MENUS = {
  24:["洗衣機",["清洗衣物",16]],
  -3:["家務",["洗碗",13],["倒垃圾",14],["掃地",15],["洗衣",16],["整理床鋪",17],["洗手",12]]
 }
-var props = preload("res://props.gd").new()
+var props
 var overlay = ColorRect.new()
 var sheet = VBoxContainer.new()
 var page = -99
 var clean_button
 
-func open_menu(id):
+var family = preload("res://family.gd").new()
+var actors = []
+var all_props = []
+var member_button
+var persistent = true
+var editor
+
+func attach_actor(index):
+ var person = family.members[index]
+ var model = preload("res://resident.gd").new()
+ var items = preload("res://props.gd").new()
+ house.add_child(model)
+ model.build(house)
+ model.dress(house,person.profile,person.profile.wear)
+ items.build(house,model,index==0)
+ actors.append(model)
+ all_props.append(items)
+
+func select_member(index):
+ family.selected = index
+ sim = family.members[index]
+ actor = actors[index]
+ props = all_props[index]
+ urgent = false
+ ttl = 0
+ close_menu()
+
+func store_family():
+ if not persistent: return true
+ return family.save_game()
+
+func apply_profile(p,creating):
+ if creating:
+  if not family.add_person(p): return false
+  attach_actor(actors.size())
+  select_member(actors.size()-1)
+ else:
+  sim.profile = p.duplicate(true)
+  actor.dress(house,p,sim.Looks.outfit(p,sim.action()))
+  close_menu()
+ toast("已儲存" if store_family() else "無法存檔")
+ return true
+
+func new_sheet(id):
  page = id
  overlay.show()
+ editor = null
  for child in sheet.get_children():
   sheet.remove_child(child)
   child.queue_free()
+
+func edit_person(creating=false,tab=0):
+ new_sheet(-5)
+ editor = preload("res://creator.gd").new()
+ sheet.add_child(editor)
+ editor.create(self,creating,tab)
+ fit_menu()
+
+func family_menu():
+ new_sheet(-4)
+ chip(sheet,"家庭 · %d/4    資金 %d"%[actors.size(),family.funds],null,"153a38")
+ var grid = GridContainer.new()
+ grid.columns = 2
+ sheet.add_child(grid)
+ for i in actors.size():
+  var person = family.members[i]
+  var text = ("• " if i==family.selected else "")+person.profile.name
+  text += " · "+("休息中" if person.current.is_empty() else person.title(person.current))
+  chip(grid,text,select_member.bind(i))
+ if actors.size()<4: chip(sheet,"新增成員",edit_person.bind(true,0),"217161")
+ chip(sheet,"編輯人物 · "+sim.profile.name,edit_person.bind(false,0))
+ chip(sheet,"衣櫃 · 換裝",edit_person.bind(false,1))
+ chip(sheet,"庭院運動",exercise)
+ chip(sheet,"返回住宅",close_menu,"904637")
+ fit_menu()
+
+func exercise():
+ close_menu()
+ sim.exercise(false,urgent)
+ urgent = false
+
+func open_menu(id):
+ if id==4:
+  edit_person(false,1)
+  return
+ new_sheet(id)
  var data = sim.home
  var heading = "食譜 · 取材 → 備料 → 料理 → 盛盤 → 用餐" if id==-1 else ("剩餘餐點" if id==-2 else MENUS[id][0])
  chip(sheet,heading,null,"153a38")
@@ -97,6 +177,10 @@ func open_menu(id):
  fit_menu()
 
 func close_menu():
+ if editor!=null:
+  sheet.remove_child(editor)
+  editor.queue_free()
+  editor = null
  overlay.hide()
  page = -99
 
@@ -118,16 +202,17 @@ func request(op,r,uid):
 
 func _ready():
  mouse_filter = Control.MOUSE_FILTER_IGNORE
- sim.load_game()
+ if not persistent or not family.load_game(): family.attach(sim)
+ sim = family.members[family.selected]
  add_child(scene)
  scene.own_world_3d = true
  scene.render_target_update_mode = SubViewport.UPDATE_ALWAYS
  scene.add_child(house)
  house.build(sim)
  house.batch_static()
- house.add_child(actor)
- actor.build(house)
- props.build(house,actor)
+ for i in family.members.size(): attach_actor(i)
+ actor = actors[family.selected]
+ props = all_props[family.selected]
  scene.add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
  camera.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -207,6 +292,12 @@ func _ready():
  clean_button.offset_right = -8
  clean_button.offset_top = 103
  clean_button.offset_bottom = 145
+ member_button = chip(self,"家庭",family_menu,"4c517f")
+ member_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+ member_button.offset_left = -150
+ member_button.offset_right = -8
+ member_button.offset_top = 150
+ member_button.offset_bottom = 192
  add_child(overlay)
  overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  overlay.color = Color("112f35b9")
@@ -215,6 +306,7 @@ func _ready():
  resized.connect(layout)
  layout()
  set_speed(1)
+ if not family.save_allowed: toast("未知存檔，已停止寫入")
 
 func chip(row,title,callback=null,color="21544e"):
  var b = Button.new()
@@ -256,7 +348,7 @@ func update_camera():
  house.cutaway(direction)
 
 func set_speed(value):
- sim.speed = value
+ for person in family.members: person.speed = value
  for j in 3:
   speeds[j].modulate = Color.WHITE if [0,1,4][j]==value else Color("bed6d5")
   speeds[j].text = ("• " if [0,1,4][j]==value else "")+["暫停","正常","加速"][j]
@@ -300,7 +392,7 @@ func toast(t):
  ttl = 1.2
 
 func save_now():
- toast("已存檔" if sim.save_game() else "存檔失敗")
+ toast("已存檔" if store_family() else "存檔失敗")
 
 func floor_at(p):
  var v = p/size*Vector2(scene.size)
@@ -317,7 +409,7 @@ func pick(p):
    return
  var cell = Vector2i(roundi(hit.x),roundi(hit.z))
  if sim.grid.region.has_point(cell):
-  if sim.occupied.get(cell,-1) in MENUS:
+  if sim.occupied.get(cell,-1) in HEIGHTS:
    open_menu(sim.occupied[cell])
    return
   sim.select(cell,urgent)
@@ -346,14 +438,23 @@ func _input(e):
 
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST:
-  sim.save_game()
+  store_family()
 
 func _process(delta):
  if overlay.visible: fit_menu()
- else: sim.tick(minf(delta,0.15))
+ else: family.tick(minf(delta,0.15))
  clean_button.text = "家務 "+str(sim.home.clean())+"%"
- actor.animate(sim,house,0.0 if overlay.visible else delta)
- props.update(house,sim,actor.time)
+ member_button.text = "家庭 · "+sim.profile.name.left(3)
+ overlay.color = Color("102e31f7") if editor!=null else Color("112f35b9")
+ var shower = false
+ for i in family.members.size():
+  var person = family.members[i]
+  var model = actors[i]
+  model.animate(person,house,0.0 if overlay.visible else delta)
+  model.gem.visible = false
+  if person.action()==2: shower = true
+  all_props[i].update(house,person,model.time)
+ for drop_node in house.drops: drop_node.visible = shower
  timer += delta
  ttl -= delta
  if sim.notice!="":
@@ -361,7 +462,7 @@ func _process(delta):
   sim.notice = ""
   timer = 10
  if timer>=10:
-  sim.save_game()
+  store_family()
   timer = 0
  var m = int(sim.minutes)
  clock.text = ("第%d天 %02d:%02d"%[1+int(m/1440),int(m/60)%24,m%60])
@@ -391,7 +492,7 @@ func _process(delta):
   icon.text = "!"
   if low<0:
    var act = sim.action()
-   icon.text = ["Z","食","浴","坐","廁","書","視","取","備","煮","盤","食","手","洗","丟","掃","衣","床","Z","補","食","步"][act]
+   icon.text = ["Z","食","浴","坐","廁","書","視","取","備","煮","盤","食","手","洗","丟","掃","衣","床","Z","補","食","動","步"][act]
   icon.get_theme_stylebox("normal").bg_color = Color("b73724") if low>=0 else Color("21544e")
   icon.reset_size()
   var head = camera.unproject_position(actor.gem.position)*size/Vector2(scene.size)
@@ -409,4 +510,4 @@ func _process(delta):
  side.position = Vector2(7,offset)
  for node in [alert,hint]:
   node.reset_size()
-  node.position = Vector2(size.x-node.size.x-8,151+(46 if node==hint and alert.visible else 0))
+  node.position = Vector2(size.x-node.size.x-8,198+(46 if node==hint and alert.visible else 0))

@@ -1,5 +1,13 @@
 extends RefCounted
 
+var funds = 0
+
+func spend(amount):
+ if not amount is int or amount<=0 or amount>funds: return false
+ funds -= amount
+ return true
+
+
 const FOOD = ["菜","麵包","蛋","米","麵","肉"]
 # Name, ingredient indices, stove minutes, hunger, portions, shelf minutes, quality
 const RECIPES = [

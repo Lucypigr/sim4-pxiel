@@ -1,6 +1,10 @@
-# 像素日常 Pixel Days · M03
+# 像素日常 Pixel Days · M05 人物功能預覽
 
-[開啟住宅](https://lucypigr.github.io/sim4-pxiel/) · [素材與授權](ASSET_CREDITS.md) · [交接](HANDOFF.md)
+[正式站 M03](https://lucypigr.github.io/sim4-pxiel/) · [素材與授權](ASSET_CREDITS.md) · [交接](HANDOFF.md)
+
+本分支以遠端 main 的 M03 為基準。尚未取得 M04，請使用獨立預覽測試。右側「家庭」可新增或切換最多四名成人，點「編輯人物」修改姓名、年齡、外觀與特質。點屬性按鈕循環選項，可旋轉、縮放、隨機或重設外觀。特質頁點已選項取消，再補滿三項。
+
+臥室衣櫃或家庭選單可編輯及穿上日常、睡衣、運動、正式四套服裝。睡眠、小睡與庭院運動臨時覆蓋選擇，結束後恢復原穿著。家庭共用庫存與資金欄位，M04 建築與收支流程待整合。
 
 橫向開啟支援 WebGL 2 的瀏覽器。點空地走動，拖曳平移，滑鼠滾輪或「＋」「－」縮放。「旋轉」每次轉 90 度，「置中」重設位置與縮放。
 
@@ -30,6 +34,9 @@ timeout 20 godot --headless -s tests/life_test.gd
 timeout 30 godot --headless -s tests/home_test.gd
 timeout 20 godot --headless -s tests/ai_test.gd
 timeout 20 godot --headless -s tests/household_test.gd
+timeout 30 godot --headless -s tests/traits_test.gd
+timeout 30 godot --headless -s tests/family_test.gd
+timeout 30 godot --headless -s tests/creator_test.gd
 godot --headless --export-release Web build/index.html
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 ```
@@ -39,9 +46,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 更改文字時用 fonttools 與 Debian fonts-noto-cjk 重新建立字型
 
 ```sh
-cat *.gd > /tmp/chars
-echo '0123456789 /:+-×%·' >> /tmp/chars
-pyftsubset /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --font-number=3 --text-file=/tmp/chars --output-file=art/Days.otf
+sh tools/font.sh
 ```
 
 

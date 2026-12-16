@@ -10,3 +10,11 @@ Godot 4.7.2 Compatibility，main 為原始碼，gh-pages 保存單執行緒 Web�
 - 下一步補 iPhone Safari 實機驗證。單人原型，M07 前免費補給，尚無正式經濟。
 
 正式站已核對 e9d1161 → gh-pages 88ef54e，後續提交只補驗收紀錄。
+
+## m05-family · M05 人物預覽
+
+基準為 72fa224，正式 Pages 仍是 M03。未在分支、標籤、PR、發行版本找到 M04。切勿將此分支當成已整合 M04 的正式版。
+
+- 右側「家庭」切換、建立、編輯及庭院運動。點臥室衣櫃可直接換裝。creator.gd 提供獨立預覽，profile.gd 定義造型與特質，resident.gd 在同一關節上替換部件。
+- family.gd 管理時間、成員、住宅、預約與存檔。life.gd 保留個人 AI 和佇列。v5 包含一份共用 house、funds、selected 與最多四份個人狀態。v1–v3 讀入為第一人，未知版本禁止寫入。預覽資金初始 0，缺少 M04 收支與建築操作。
+- 七組 Godot 測試涵蓋舊功能、人物編輯、12 特質及四人七日模擬。下一步先取得 M04 來源與測試樣本，合併後重測存檔、建築、共享資金與手機實機。詳見 README.md 及 docs/DEVLOG.md。

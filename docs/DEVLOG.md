@@ -28,3 +28,11 @@
 - 連續七日模擬 10,080 分鐘，280 次決策，每小時抽樣最低需求 29.58。另按活動追蹤，執行 13 次烹飪、21 次用餐，五種家務均有執行。未驗證 iPhone Safari 實機。
 - Chromium 156 WebGL 2（SwiftShader），1280×720 滑鼠、844×390 模擬觸控均完成炒飯。另以觸控驗證洗碗使髒餐具 1 → 0、整潔 95% → 100%。[食譜](m03-recipes.png) · [烹飪](m03-cooking.png) · [用餐](m03-dinner.png)
 - 已寫入 main e9d1161，發布 gh-pages 88ef54e。[GitHub Pages 部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49858001711)。正式站版本與 index.pck 核對一致，觸控模擬成功指定炒飯並前往冰箱。[正式站截圖](m03-live.png)
+
+## 2026-12-17（台灣） M05｜人物創建、換裝、性格與多人家庭預覽 v0.5.0
+
+- m05-family 基於 M03 的 72fa224。main 與正式站未找到 M04，因此暫不合併或更新 GitHub Pages。
+- home.gd、creator.gd、resident.gd、profile.gd 新增姓名、成年年齡、外觀、3D 預覽、四套衣櫃與 12 特質。family.gd、life.gd、household.gd、props.gd 共用住宅、庫存、資金欄位及家具預約，保留個別需求與佇列，衝突時繞行、讓路或逾時釋放。
+- Godot 4.7.2 七組測試通過。四人七日，每 0.1 秒切換控制並檢查占格，四人均完成睡眠與進食，沒有重疊占格。驗證共同扣款、拒絕透支、v1 至 v3 舊資料、v5 家庭重建、12 特質、衝突組合與生理需求優先。
+- Chromium 156 WebGL 2，1280×720 滑鼠及 844×390 觸控模擬均完成創建、旋轉和換裝。手機模擬重載恢復兩名成員及各自活動。[桌面預覽](m05-creator.png) · [衣櫃](m05-wardrobe.png) · [重載](m05-family.png)
+- 限制包括 M04 建築及資金來源未整合、iPhone 實機未測、官方 Quaternius 下載超限。沿用原創角色，外部人物模型匯入 0 件。

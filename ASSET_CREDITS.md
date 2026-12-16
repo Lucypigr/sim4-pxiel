@@ -21,3 +21,11 @@ Kay Lousberg，[作者頁](https://kaylousberg.itch.io/restaurant-bits) 與 [官
 - 食材使用 food_ingredient_carrot、food_ingredient_steak、food_ingredient_lettuce、food_ingredient_bun。
 
 洗衣機、垃圾桶、掃具、其餘配菜與髒污由本專案程式建模。沿用原居民關節製作動作，沒有新增第三方動畫。依新增選單重建既有 Noto 字型子集。
+
+## M05 人物模組預覽
+
+沿用 Pixel Days 原創程序式 3D 居民與手臂、腿部關節。profile.gd 和 resident.gd 組合 4 種髮型、3 種臉部、3 種體型、4 種上衣、3 種褲裝、3 種鞋款與 3 種配件，另可不戴配件。共 23 種造型選項，不包含 6 種膚色及 12 種配色。新增運動關節動作。
+
+再次核對 Quaternius [Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) 和 [Modular Women](https://quaternius.com/packs/ultimatemodularwomen.html) 的 CC0 標示。官方 Drive 的 Casual_Hoodie 和 Casual 仍回報配額超限。未改用非官方轉載。已查閱 [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) 的 CC0 標示，原創關節可直接驅動本次動作，未匯入外部骨架或動畫。新增外部人物素材 0 件。
+
+Noto Sans CJK TC 子集加入 Big5 常用漢字與可列印 ASCII，以支援自訂姓名。部分罕用字和表情符號仍可能缺字。
