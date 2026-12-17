@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素日常 · 住宅畫質比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4e9;color:#173d39;font:16px/1.6 system-ui,sans-serif}main{max-width:1152px;margin:auto;padding:16px}
+header,nav,.group,footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header,nav,footer{justify-content:space-between}h1{font-size:clamp(22px,4vw,32px);margin:4px 0}button,a{font:inherit;color:#235851}button{border:1px solid #91b8aa;border-radius:8px;padding:6px 11px;background:transparent;cursor:pointer}button[aria-pressed=true]{background:#205650;color:white}figure{margin:12px 0;position:relative;background:#b4d9ce;overflow:hidden}img{display:block;width:100%}#old{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}#line{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white;box-shadow:0 0 4px #174a47}input{width:100%;accent-color:#205650}small,p{font-size:14px}p{margin:8px 0 16px}table{width:100%;margin:14px 0;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px;border-bottom:1px solid #b6cfc4}td:first-child,th:first-child{text-align:left}@media(max-width:580px){table{font-size:13px}main{padding:10px}button{font-size:14px}}
+</style>
+<main>
+<header><h1>像素日常 · 住宅畫質比較</h1><a href="./">進入遊戲 ↗</a></header>
+<p>第 1 天 08:00 暫停，使用同一座住宅、起始角度與縮放。拖曳下方滑桿比較，點原圖可查看實際像素。</p>
+<nav><div class="group" id="device"><button>PC</button><button>手機模擬</button></div><div class="group" id="level"><button>精緻像素</button><button>高畫質</button><button>效能模式</button></div></nav>
+<figure><img id="now" alt="更新後住宅"><img id="old" alt="更新前住宅"><div id="line"></div></figure>
+<input type="range" aria-label="左側修復前畫面比例" value="50">
+<footer><a id="a">← 修復前原圖</a><a id="b"></a></footer>
+<table><thead><tr><th>版本</th><th>3D 解析度</th><th>FPS</th><th>毫秒／幀</th></tr></thead><tbody></tbody></table>
+<small>Chromium 156 · WebGL 2 · SwiftShader 軟體渲染。PC 1280×720，手機橫向模擬 844×390、DPR 3。以固定畫面暖機後 24 個瀏覽器動畫幀間隔計算平均值，僅供相同環境比較，不代表實機效能。</small>
+</main>
+<script>
+const data=[[["693×390", 2.3, 435.7], ["1024×576", 0.89, 1126.4], ["1280×720", 0.9, 1106.1], ["640×360", 1.43, 698.6]], [["844×390", 1.37, 731.9], ["1266×585", 0.88, 1135.8], ["2532×1170", 0.46, 2196.3], ["844×390", 1.54, 649.6]]];
+const $=s=>document.querySelector(s);
+let device=0,level=0;
+function show(){
+ const file='quality-'+(device?'mobile':'pc')+'-';
+ $('#a').href=$('#old').src=file+'old.png';
+ $('#b').href=$('#now').src=file+level+'.png';
+ $('#b').textContent=$('#level').children[level].textContent+'原圖 →';
+ $('tbody').replaceChildren();
+ data[device].forEach((row,i)=>{
+ const tr=$('tbody').insertRow();
+ [i?$('#level').children[i-1].textContent:'修復前',...row].forEach(t=>tr.insertCell().textContent=t);
+ if(i===level+1)tr.style.background='#d7e9d6';
+ });
+ for(const [id,n] of [['#device',device],['#level',level]])
+ Array.from($(id).children).forEach((b,i)=>{
+ b.setAttribute('aria-pressed',i===n);
+ b.onclick=()=>{if(id==='#device')device=i;else level=i;show()};
+ });
+}
+$('input').oninput=e=>{
+ const n=e.target.value;
+ $('#old').style.clipPath='inset(0 '+(100-n)+'% 0 0)';
+ $('#line').style.left=n+'%';
+};
+show();
+</script>
+</html>
