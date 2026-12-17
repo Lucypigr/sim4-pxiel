@@ -44,3 +44,4 @@
 - 主要變更在 family.gd、life.gd、home.gd、profile.gd、creator.gd、resident.gd、plot.gd。Godot 4.7.2 十組完整回歸通過。四人連續七日切換控制無同格占用，另驗證四床同睡、指定交換、重載、移床、12 種特質、危急需求、換裝時保留佇列與關節、料理家務及建築交易。
 - Linux Chromium 156、SwiftShader WebGL 2，844×390 橫向觸控模擬完成新增四人、選人、進出建築及切換獨立沙盒。快速重整曾讀到上一筆；單獨切換小禾、手動存檔、等待約 12 秒再重載，確認選人、四位成員及 20,000 餘額保留。瀏覽器寫入時間依環境而異。見[四人住宅](m05-home.png)。
 - PC 1280×720 滑鼠操作新增至 4 人、切換小禾、手動存檔及重載，確認 4/4、20,000 與控制人物一致。未驗 iPhone Safari 實機及所有衣飾動作組合，罕用字可能缺字。每床同時一人。
+- [main 24d5f31](https://github.com/Lucypigr/sim4-pxiel/commit/24d5f3126a3c5ce0a94f066d8cce9586e70d4e3e) 已寫入。[Pages 38dcbf0](https://github.com/Lucypigr/sim4-pxiel/commit/38dcbf0f20c8e4009e2c8ebcf845e95735d3074d) [部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/50006951956)。正式站 version.txt、index.pck 與創角、家庭、住宅截圖核對一致。844×390 觸控模擬從正式住宅進入創角，成功加入阿澄，家庭顯示 2/4 及 20,000。
