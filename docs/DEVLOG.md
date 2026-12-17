@@ -61,3 +61,4 @@
 
 - Godot 4.7.2 全部 11 組回歸通過。三種畫質、四個方向檢查家具點選及格線投影。比較頁 8 張 PNG、三檔切換及滑桿正常。未驗證 iPhone Safari 真機和實體 GPU。
 - 正式候選版使用 PC 滑鼠及 DPR 3 觸控模擬，驗證畫質切換、鏡頭轉向縮放、床鋪選單與建築模式。手機另測拖曳地板選區和雙指縮放。網頁重載後保留效能模式，PC 與手機場景分別為 640×360 和 844×390。
+- [main d957bd0](https://github.com/Lucypigr/sim4-pxiel/commit/d957bd0cf9b62ac07176323b22a589846de3466d) 已寫入，[Pages 3c15aa1](https://github.com/Lucypigr/sim4-pxiel/actions/runs/50079266368) 部署成功。正式站 version.txt 及 index.pck 已核對。DPR 3 觸控模擬從精緻像素切到高畫質，確認畫面及 WebGL 尺寸。正式比較頁兩個裝置的三檔切換與全部原圖解碼通過。
