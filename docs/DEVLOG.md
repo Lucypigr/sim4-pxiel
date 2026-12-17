@@ -35,3 +35,4 @@
 - plot.gd、builder.gd、house.gd 負責驗證、交易、操作與渲染。life.gd、home.gd、resident.gd、props.gd 銜接尋路、活動與存檔 v4。新增 12 組 KayKit 模型。
 - Godot 4.7.2 六組回歸通過。空地建成客廳、臥室、廚房、浴室共花 15,278，餘 4,722。[入住](m04-home.png) 後完成料理、睡眠、洗澡、如廁、家務及重載後七日自主模擬。另驗證防堵、34 件四向放置、買賣撤銷重做、移床續睡、八食譜與 v1～3 遷移。
 - Linux Chromium 156、SwiftShader WebGL 2，1280×720 滑鼠鍵盤及 844×390 橫向觸控模擬進入商城、建四房、回生活、重載並切換沙盒。另在觸控模擬拖曳鋪地、雙指縮放、[放置雙人床](m04-placement.png)、睡覺及取消。未驗 iPhone Safari、實機效能。限單層，家庭共用庫存與髒污。
+- [main 8fc885c](https://github.com/Lucypigr/sim4-pxiel/commit/8fc885cc771eac316e02439cc2f5928149b463fe) 已寫入。[gh-pages 7989448](https://github.com/Lucypigr/sim4-pxiel/commit/79894481c27de8f2855d803568452e7bf9752969) [部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49999043652)。[正式站](https://lucypigr.github.io/sim4-pxiel/) version.txt、index.pck 及三張截圖比對一致。844×390 觸控模擬實際從住宅開啟建築與商城，顯示 34 件、9 頁及模型縮圖。
