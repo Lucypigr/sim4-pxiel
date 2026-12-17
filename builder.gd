@@ -4,7 +4,7 @@ const Plot = preload("res://plot.gd")
 const House = preload("res://house.gd")
 const TOOLS = {"move":"家具","room":"房間","wall":"牆壁","floor":"地板","door":"門","window":"窗","erase":"拆牆","pan":"平移"}
 const VIEWS = ["自動牆","全牆","半牆","隱藏牆"]
-const USE = {0:"睡眠",1:"用餐",2:"洗澡",3:"休息",7:"閱讀",9:"閱讀",12:"備料",13:"洗手",17:"坐下",18:"如廁",19:"觀影",20:"取材",21:"烹飪",22:"洗碗",23:"倒垃圾",24:"洗衣"}
+const USE = {4:"換裝",0:"睡眠",1:"用餐",2:"洗澡",3:"休息",7:"閱讀",9:"閱讀",12:"備料",13:"洗手",17:"坐下",18:"如廁",19:"觀影",20:"取材",21:"烹飪",22:"洗碗",23:"倒垃圾",24:"洗衣"}
 var ui
 var top = HBoxContainer.new()
 var bottom = HBoxContainer.new()

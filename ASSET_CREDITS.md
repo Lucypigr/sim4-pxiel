@@ -27,3 +27,9 @@ Kay Lousberg，[作者頁](https://kaylousberg.itch.io/restaurant-bits) 與 [官
 - Kay Lousberg，[KayKit Furniture Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0/tree/96d5930a8dbdb363409bbc2d3341718b00e17c9c)，CC0 1.0，見 art/KayKit-LICENSE.txt。從已核對的快取新增下列 12 組 glTF 與同名 bin，沿用共用貼圖。
 - bed_single_A、armchair、couch、chair_B、shelf_B_small_decorated、lamp_table、cabinet_small_decorated、cactus_small_A、cactus_medium_B、table_small、cabinet_medium、table_medium_long。
 - 沿用 M03 Restaurant Bits。地板、牆、門窗由 house.gd 原創程序建模，商城縮圖由 builder.gd 即時渲染。更新 Noto Sans CJK TC 字型子集。
+
+## M05 人物創建與換裝
+
+沿用 Pixel Days 原創程序式 3D 居民、身體及四肢關節。resident.gd 依 profile.gd 組合 4 髮型、3 臉部、3 體型、4 上衣、3 褲裝、3 鞋款與 3 配件，另可不戴配件。23 種造型選項不含 6 種膚色及 12 種配色。運動動作由現有關節驅動。衣櫃重用既有 KayKit 櫃體。
+
+本次未匯入外部人物模型、骨架或動畫。Quaternius、KayKit Character Animations 未打包。tools/font.sh 依原 Noto Sans CJK TC 授權產生 Big5 常用漢字、介面字元及可列印 ASCII 的字型子集，部分罕用人名及表情符號可能缺字。

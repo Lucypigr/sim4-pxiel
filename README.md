@@ -1,4 +1,4 @@
-# 像素日常 Pixel Days · M04
+# 像素日常 Pixel Days · M05
 
 [開啟住宅](https://lucypigr.github.io/sim4-pxiel/) · [素材與授權](ASSET_CREDITS.md) · [交接](HANDOFF.md)
 
@@ -9,6 +9,14 @@
 左側自主生活可切換。新遊戲預設開，舊存檔首次升級預設關。手動指令會取代自主活動。連續指定手動活動會依序執行，含當前任務最多六項。點左側任務的 × 取消。先點「優先插入」再選活動，會先做新活動，再接續原任務。滿六項時先取消一項。佇列等待時不預占家具。
 
 上排可暫停、正常或加速四倍。五個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
+
+## 人物與家庭
+
+- 右側「家庭」開啟成員清單。點姓名切換控制。「新增成員」可建立最多四名成人（含原住戶）。「編輯人物」調整姓名、18～100 歲年齡、外觀與特質。點選項循環切換，左側有轉向、縮放、隨機與重設外觀。
+- 「性格」選滿三項才能儲存。勤勞與慵懶、愛乾淨與不拘小節、外向與內向互斥。更換時先取消舊特質。各人有獨立的需求、佇列與自主開關。時間、資金、庫存與住宅共用。
+- 點臥室衣櫃或「家庭 → 衣櫃」編輯四套衣服，儲存時穿上當前配置。睡覺、小睡與運動暫時換裝，結束後穿回原配置。「家庭 → 庭院運動」需有長椅或餐椅。
+- 床按家庭成員順序自動分配。點床選「分配給我」可交換常用床，移床時保留分配。每張床同時供一人使用，若床位不足或被占用可輪流使用空床。另購床鋪請預留不同的操作格。
+- [人物創建](docs/m05-creator.png) · [衣櫃](docs/m05-wardrobe.png) · [家庭](docs/m05-family.png)
 
 ## 單層建築
 
@@ -41,6 +49,7 @@ timeout 20 godot --headless -s tests/ai_test.gd
 timeout 20 godot --headless -s tests/household_test.gd
 timeout 35 godot --headless -s tests/build_test.gd
 timeout 35 godot --headless -s tests/site_test.gd
+for suite in creator traits family housemates; do timeout 35 godot --headless -s tests/${suite}_test.gd || exit 1; done
 godot --headless --export-release Web build/index.html
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 ```
@@ -50,9 +59,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 更改文字時用 fonttools 與 Debian fonts-noto-cjk 重新建立字型
 
 ```sh
-cat *.gd > /tmp/chars
-echo '0123456789 /:+-×%·' >> /tmp/chars
-pyftsubset /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --font-number=3 --text-file=/tmp/chars --output-file=art/Days.otf
+bash tools/font.sh
 ```
 
 

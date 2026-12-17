@@ -144,7 +144,9 @@ func furniture(data,i,tint):
    box(n,0,2.36,-0.45,0.1,0.09,0.75,"43788a")
    box(n,0,2.3,-0.12,0.52,0.1,0.52,"62adbb")
    for j in 11:
-    drops.append(box(n,cos(j*2.4)*0.42,1,sin(j*2.4)*0.42,0.045,0.21,0.045,"6dddfb"))
+    var drop = box(n,cos(j*2.4)*0.42,1,sin(j*2.4)*0.42,0.045,0.21,0.045,"6dddfb")
+    drop.hide()
+    drops.append(drop)
   "fridge":
    model(n,"restaurant/fridge_A",0,0,-0.1,0.83)
   "washer","bin":

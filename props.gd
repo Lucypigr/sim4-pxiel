@@ -12,7 +12,7 @@ var held
 var table
 var last_meal = -2
 
-func build(h,actor,s):
+func build(h,actor,s,shared=true):
  hand = h.group(actor.body,0,1.08,0.69)
  for a in [7,8,9,12,13,14,15,16,17]:
   tools[a] = h.group(hand,0,0,0)
@@ -40,6 +40,7 @@ func build(h,actor,s):
  h.box(tools[15],0,-0.94,0,0.7,0.29,0.27,"f6c14c")
  for a in [16,17]:
   for j in 3: h.box(tools[a],0,j*0.12,0,0.73,0.12,0.55,["f29c85","85afc3","ffdd95"][j])
+ if not shared: return
  var dining = anchor(h,s,1)
  table = h.group(dining,0.32,0.96,0.05)
  for j in 3: dishes.append(h.model(dining,"restaurant/plate_dirty",-0.45,0.96+j*0.09,-0.03,0.8))
@@ -97,6 +98,7 @@ func update(h,s,t):
   for k in 8: pan_food[k].visible = k==s.current.r
   tools[9].rotation.x = sin(t*6)*0.18
   for j in steam.size(): steam[j].position.y = 0.22+fmod(t+j*0.22,0.82)
+ if table==null: return
  if a==16: washer.rotation.z = t*5
  for j in 5: mess[j].visible = s.home.dirt[j]>0
  for j in 3: dishes[j].visible = s.home.dirt[0]>j

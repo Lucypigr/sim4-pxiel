@@ -36,3 +36,11 @@
 - Godot 4.7.2 六組回歸通過。空地建成客廳、臥室、廚房、浴室共花 15,278，餘 4,722。[入住](m04-home.png) 後完成料理、睡眠、洗澡、如廁、家務及重載後七日自主模擬。另驗證防堵、34 件四向放置、買賣撤銷重做、移床續睡、八食譜與 v1～3 遷移。
 - Linux Chromium 156、SwiftShader WebGL 2，1280×720 滑鼠鍵盤及 844×390 橫向觸控模擬進入商城、建四房、回生活、重載並切換沙盒。另在觸控模擬拖曳鋪地、雙指縮放、[放置雙人床](m04-placement.png)、睡覺及取消。未驗 iPhone Safari、實機效能。限單層，家庭共用庫存與髒污。
 - [main 8fc885c](https://github.com/Lucypigr/sim4-pxiel/commit/8fc885cc771eac316e02439cc2f5928149b463fe) 已寫入。[gh-pages 7989448](https://github.com/Lucypigr/sim4-pxiel/commit/79894481c27de8f2855d803568452e7bf9752969) [部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49999043652)。[正式站](https://lucypigr.github.io/sim4-pxiel/) version.txt、index.pck 及三張截圖比對一致。844×390 觸控模擬實際從住宅開啟建築與商城，顯示 34 件、9 頁及模型縮圖。
+
+## 2026-12-17（台灣） M05｜人物創建、換裝、性格與多人家庭 v0.5.0
+
+- [人物創建](m05-creator.png) 支援旋轉、縮放、姓名、成人年齡、隨機及 23 種造型選項。[衣櫃](m05-wardrobe.png) 編輯四套服裝，睡眠及運動自動換裝。[性格](m05-traits.png) 12 選 3，阻擋互斥組合。重用原創關節與 KayKit 櫃體，新增外部人物素材 0 件。
+- [家庭](m05-family.png) 最多 4 人，個別需求、AI、佇列，家庭共用地塊、庫存及資金。可指定常用床位。建築保護全家站位，移床後重新尋路。家庭與沙盒分存，v5 保留 v1～4 讀取。
+- 主要變更在 family.gd、life.gd、home.gd、profile.gd、creator.gd、resident.gd、plot.gd。Godot 4.7.2 十組完整回歸通過。四人連續七日切換控制無同格占用，另驗證四床同睡、指定交換、重載、移床、12 種特質、危急需求、換裝時保留佇列與關節、料理家務及建築交易。
+- Linux Chromium 156、SwiftShader WebGL 2，844×390 橫向觸控模擬完成新增四人、選人、進出建築及切換獨立沙盒。快速重整曾讀到上一筆；單獨切換小禾、手動存檔、等待約 12 秒再重載，確認選人、四位成員及 20,000 餘額保留。瀏覽器寫入時間依環境而異。見[四人住宅](m05-home.png)。
+- PC 1280×720 滑鼠操作新增至 4 人、切換小禾、手動存檔及重載，確認 4/4、20,000 與控制人物一致。未驗 iPhone Safari 實機及所有衣飾動作組合，罕用字可能缺字。每床同時一人。

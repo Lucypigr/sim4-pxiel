@@ -1,10 +1,10 @@
-# Pixel Days M04 v0.4.0
+# Pixel Days M05 v0.5.0
 
-基於 main 72fa224（M03）。Godot 4.7.2 Compatibility，單執行緒 Web。入口 home.tscn，操作與建置見 README。
+從 main 4f0ecb3（M04）整合 m05-family d53d0ae 的人物功能。Godot 4.7.2 Compatibility，單執行緒 Web。入口 home.tscn。操作、字型及測試指令見 README。
 
-- 右側「建築」或 B 暫停生活。「地塊」切換獨立沙盒、清空、四房範例。家庭初始 20,000，範例按各步計價後餘 4,722。重建會清除原宅，離開建築前可撤銷。
-- plot.gd 保存 17×11 格線、家具實例及資金，issue 驗證並提交交易。builder.gd 控制輸入和預覽，house.gd 建模。life.gd 的 reindex 和 apply_layout 重建占用、尋路與行為，家庭存檔 v4 可讀 v1～3。沙盒另存 sandbox.json。庫存與髒污沿用 M03 家庭共用資料。
-- 六組 Godot 測試通過。tests/build_test.gd 覆蓋四房建造、入住、讀檔與七日自主生活。tests/site_test.gd 檢查 34 件商品四向占地及睡眠中移床。Web 結果見 docs/DEVLOG.md。
-- 範例建造會拒絕覆蓋居民，初始格 (5,8) 可施工。只支援單層，未驗 iPhone Safari。下一步先整合 m05-family 與此分支的存檔、預約與住戶站位，再做多人回歸。勿直接覆蓋兩端 life.gd。
+- 右側「家庭」新增、切換或編輯 1～4 名成人。「衣櫃」可編輯四套衣服，睡眠與運動前後自動換裝。點床可指定給目前人物，移床後仍保留。外觀和三項相容特質由 profile.gd、creator.gd、resident.gd 管理。
+- family.gd 統一時間步進、格位通行與床位。每人 life.gd 各有需求、AI 與佇列，共用 household.gd、plot.gd 和家具預約。進建築先 protect_cells，離開時 apply_layout 重建全家路徑。資金只由 plot.state.cash 管理。
+- 家庭存檔 v5 保存一份 lot、house、view、selected 和 1～4 筆個人資料。沿用 days.json 與 sandbox.json。v1～4 原居民轉為首位成員。預覽分支沒有 lot 的 v5 保留其 funds。未知版本停止寫入。
+- 10 組 Godot 回歸通過，包含四人七日、四床分配、舊宅遷移及 M04 建築交易。Web 驗證見 docs/DEVLOG.md。下一步優先驗證 iPhone Safari 中文輸入、長時間效能及罕用姓名字形。單層、單床同時一人，未加入戀愛婚育或職業。
 
-正式版 [8fc885c](https://github.com/Lucypigr/sim4-pxiel/commit/8fc885cc771eac316e02439cc2f5928149b463fe) 已部署。gh-pages 7989448，正式站遊戲檔及商城入口已核對。
+Web 快速重整可能讀到上一筆存檔。離開前請手動存檔並預留瀏覽器寫入時間。

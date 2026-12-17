@@ -1,5 +1,11 @@
 extends RefCounted
 
+const Looks = preload("res://profile.gd")
+var profile = Looks.make()
+var traffic = {}
+var bed = -1
+var blocked_for = 0
+var hour = 8
 const SIZE = Vector2i(17,11)
 const FILE = "user://days.json"
 const ACTIONS = ["睡覺","吃飯","洗澡","坐下","如廁","閱讀","看電視"]
@@ -114,6 +120,7 @@ func reindex():
 
 func find_role(role,preferred=-1):
  if role<0: return -1
+ if role==0 and preferred<0 and plot.role(bed)==0 and not busy(bed): return bed
  if preferred>=0 and plot.role(preferred)==role: return preferred
  var fallback = -1
  for i in ITEMS.size():
@@ -122,7 +129,7 @@ func find_role(role,preferred=-1):
   fallback = i
  return fallback
 
-func apply_layout():
+func apply_layout(shared=false):
  var pending = queue.duplicate(true)
  if not current.is_empty():
   var job = current.duplicate()
@@ -134,7 +141,7 @@ func apply_layout():
  target = -1
  elapsed = 0.0
  queue.clear()
- reservations.clear()
+ if not shared: reservations.clear()
  cooldown.clear()
  reindex()
  for job in pending:
@@ -166,6 +173,7 @@ func task(i,p,automatic=false):
  return {"role":plot.role(i),"id":i,"x":p.x,"z":p.y,"auto":automatic,"elapsed":0.0,"state":"等待"}
 
 func duration(job):
+ if job.get("op")==21: return 24
  if job.get("sofa",false): return DURATION[6]
  var a = job.get("op",-1)
  if a==9: return home.RECIPES[job.r][2]
@@ -211,16 +219,35 @@ func available(role):
  var p = ITEMS[i][2]
  return not busy(i) and cooldown.get(i,0)<=minutes and free_cell(p) and not grid.get_id_path(cell,p).is_empty()
 
+func exercise(automatic=false,urgent=false):
+ var i = 17 if plot.role(17)==17 and not busy(17) else find_role(17)
+ if i<0:
+  notice = "請先放置長椅或餐椅"
+  return false
+ var job = task(i,ITEMS[i][2],automatic)
+ job.op = 21
+ job.r = -1
+ job.uid = -1
+ return submit(job,urgent)
+
+func recipe_order():
+ if 4 in profile.traits: return [7,5,4,3,6,0,2,1]
+ if 10 in profile.traits: return [6,4,0,3,5,7,1,2]
+ return [4,5,7,3,6,0,2,1]
+
 func routine(best,score):
  var hungry = needs[0]<TRIGGER[0]
  if hungry and (plot.role(best)==1 or best<0 or (needs[0]<=WARNING[0] and needs[0]==needs.min())):
   if available(1) and not home.meals.is_empty():
    var m = home.meals[0]
+   for dish in home.meals:
+    if 4 in profile.traits and dish.quality>m.quality: m = dish
+    elif 10 in profile.traits and dish.expiry<m.expiry: m = dish
    begin(work(11,m.r,m.uid,true))
    return true
   if available(20):
    if needs.min()>28 and available(12) and available(21) and available(1):
-    for r in [4,5,7,3,6,0,2,1]:
+    for r in recipe_order():
      if home.can_pay(r):
       begin(work(7,r,-1,true))
       return true
@@ -231,15 +258,20 @@ func routine(best,score):
  var value = 0.0
  var pick = -1
  for a in home.CHORES:
-  var priority = home.dirt[a-13]*[5,4,2,6,8][a-13]
+  var priority = Looks.chore_weight(profile.traits)*home.dirt[a-13]*[5,4,2,6,8][a-13]
   if priority>=4 and priority>value and available(home.STATIONS[a-7]):
    value = priority
    pick = a
- if pick<0: return false
+ if pick<0:
+  if 7 in profile.traits and needs[1]>58 and minutes>=cooldown.get("exercise",0) and available(17):
+   cooldown.exercise = minutes+480
+   return exercise(true)
+  return false
  begin(work(pick,-1,-1,true))
  return true
 
 func title(job):
+ if job.get("op")==21: return "運動"
  if job.has("op"):
   return home.LABELS[job.op-7]+(home.RECIPES[job.r][0] if job.r>=0 else "")
  if job.get("sofa",false): return "看電視"
@@ -282,11 +314,26 @@ func submit(job,urgent):
  queue.append(job)
  return true
 
+func detour(dest):
+ var obstacles = []
+ for p in traffic:
+  if traffic[p]!=get_instance_id() and free_cell(p):
+   obstacles.append(p)
+   grid.set_point_solid(p)
+ var route = [] if dest in obstacles else grid.get_id_path(cell,dest)
+ for p in obstacles: grid.set_point_solid(p,false)
+ if route.size()>1:
+  route.pop_front()
+  path = route
+  return true
+ return false
+
 func begin(job):
  if job.is_empty():
   notice = "缺少家具"
   return false
  current = job
+ blocked_for = 0
  target = job.id
  var failure = home.reason(job)
  if failure!="":
@@ -318,6 +365,7 @@ func finish(state,reason=""):
   for key in [target,ITEMS[target][2]]:
    if reservations.get(key)==get_instance_id(): reservations.erase(key)
   cooldown[target] = minutes+(60 if state=="失敗" else 12)
+ if not path.is_empty() and traffic.get(path[0])==get_instance_id(): traffic.erase(path[0])
  if state in ["取消","失敗"]: home.refund(current)
  current.state = state
  if state=="失敗": notice = title(current)+"失敗 · "+reason
@@ -384,8 +432,10 @@ func choose():
   var utility = 6+maxf(0,deficit)*2+value*0.45-steps.size()*0.35
   if deficit<0: utility = 9-steps.size()*0.25
   if a==3 and plot.state.pieces[i][0] in [8,11,26,28]: utility -= 1.5
-  if needs[k]<=WARNING[k]: utility += 80
-  if a==3 and deficit>=0: utility *= 0.38
+  if i==bed: utility += 10
+  if needs[k]<=WARNING[k]: utility += 220
+  elif low_need()<0: utility += Looks.bias(profile.traits,plot.state.pieces[i][0] if plot.role(i)==17 else plot.role(i),hour)
+  if a==3 and deficit>=0 and needs[k]>WARNING[k]: utility *= 0.38
   if not history.is_empty() and history.back().id==i: utility -= 6
   if utility>score:
    score = utility
@@ -405,14 +455,15 @@ func tick(delta):
 func step():
  var dt = STEP*3
  minutes += dt
+ hour = int(minutes/60)%24
  home.age(minutes)
- if current.get("auto",false) and current.get("op",-1) in home.CHORES and low_need()>=0:
+ if current.get("auto",false) and (current.get("op",-1) in home.CHORES or current.get("op")==21) and low_need()>=0:
   finish("取消")
   next_choice = minutes
  if current.is_empty() and autonomous and minutes>=next_choice: choose()
  var a = action()
  var rates = RATES[a if a>=0 and a<7 else (8 if path.is_empty() else 7)]
- for i in needs.size(): needs[i] = maxf(0,needs[i]-dt*DECAY[i]*rates[i])
+ for i in needs.size(): needs[i] = maxf(0,needs[i]-dt*DECAY[i]*rates[i]*Looks.decay(profile.traits,i,hour))
  if home.clean()<70: needs[4] = maxf(0,needs[4]-dt*(70-home.clean())*0.001)
  if current.is_empty(): return
  if not path.is_empty():
@@ -420,16 +471,34 @@ func step():
    finish("失敗","路線受阻")
    advance()
    return
+  if not traffic.is_empty():
+   if traffic.get(path[0],get_instance_id())!=get_instance_id():
+    blocked_for += 1
+    if blocked_for%6==1 and detour(Vector2i(current.x,current.z)): return
+    if blocked_for>=60:
+     finish("失敗","通道繁忙")
+     advance()
+    return
+   blocked_for = 0
+   traffic[path[0]] = get_instance_id()
   fraction += STEP*3.4
   if fraction>=1:
+   if not traffic.is_empty(): traffic.erase(cell)
    face = path[0]-cell
    cell = path.pop_front()
-   fraction -= 1
+   fraction = 0.0
    if path.is_empty():
     fraction = 0.0
     current.state = "執行"
   return
- if a>=7:
+ if a==21:
+  elapsed += dt
+  needs[1] = maxf(0,needs[1]-dt*0.38)
+  needs[2] = maxf(0,needs[2]-dt*0.5)
+  needs[4] = minf(100,needs[4]+dt*1.4)
+  if elapsed<24: return
+  home.dirt[3] += 1
+ elif a>=7:
   elapsed += dt
   if elapsed+0.000001<duration(current): return
   var failure = home.reason(current)
@@ -459,18 +528,24 @@ func step():
  finish("完成")
  advance()
 
-func snapshot():
+func snapshot(include_house=true):
  var jobs = queue.duplicate(true)
  if not current.is_empty():
   jobs.push_front(current.duplicate())
   jobs[0].elapsed = elapsed
- return {"version":4,"lot":plot.state.duplicate(true),"view":plot.view,"house":home.snapshot(),"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
+ var result = {"version":4,"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
   "uses":uses.duplicate(),"auto":autonomous,"jobs":jobs,"delay":maxf(0,next_choice-minutes)}
+
+ if include_house:
+  result.lot = plot.state.duplicate(true)
+  result.view = plot.view
+  result.house = home.snapshot()
+ return result
 
 func number(v):
  return typeof(v) in [TYPE_INT,TYPE_FLOAT] and is_finite(v)
 
-func restore(data):
+func restore(data,shared_home=null):
  if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=3 and data.get("version")!=4): return false
  var legacy = data.version==1
  var pos = data.get("cell")
@@ -496,7 +571,8 @@ func restore(data):
    if ITEMS[old][2]==p: jobs.append({"id":old,"elapsed":data.get("elapsed",0)})
  var restored = preload("res://household.gd").new()
  restored.next_hour = data.minutes+60
- if data.version>=3 and not restored.restore(data.get("house")): return false
+ if shared_home!=null: restored = shared_home
+ elif data.version>=3 and not restored.restore(data.get("house")): return false
  finish("取消")
  candidate.sandbox = plot.sandbox
  plot = candidate
@@ -526,8 +602,9 @@ func restore(data):
    op = int(raw.op)
    recipe = int(raw.r)
    uid = int(raw.uid)
-   if op<7 or op>20: continue
-   if home.STATIONS[op-7]!=plot.role(i) and not (op==12 and plot.role(i)==13):
+   if op==21 and plot.role(i)==17: pass
+   elif op<7 or op>20: continue
+   elif home.STATIONS[op-7]!=plot.role(i) and not (op==12 and plot.role(i)==13):
     if op in [8,9,10] and recipe>=0 and recipe<home.RECIPES.size(): home.refund({"op":op,"r":recipe})
     continue
    if op<=11 and (recipe<0 or recipe>=home.RECIPES.size()): continue
@@ -541,7 +618,8 @@ func restore(data):
   var automatic = raw.get("auto",false)==true
   if automatic and (not autonomous or jobs.size()>1): continue
   var job = task(i,dest,automatic)
-  if op>=7: job = work(op,recipe,uid,automatic,i)
+  if op==21: job.merge({"op":21,"r":-1,"uid":-1})
+  elif op>=7: job = work(op,recipe,uid,automatic,i)
   if plot.role(i)==3 and raw.get("sofa",false)==true: job.sofa = true
   if i>=0: job.elapsed = clampf(raw.get("elapsed",0),0,30 if job.has("sofa") else duration(job))
   queue.append(job)

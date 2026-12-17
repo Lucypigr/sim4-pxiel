@@ -10,6 +10,7 @@ func _init():
 func run():
  var home = load("res://home.tscn").instantiate()
  home.sim = TestLife.new()
+ home.persistent = false
  root.add_child(home)
  await process_frame
  for turn in 4:

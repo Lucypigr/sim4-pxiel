@@ -11,6 +11,7 @@ func _init():
 func run():
  var ui = load("res://home.tscn").instantiate()
  ui.sim = Isolated.new()
+ ui.persistent = false
  root.add_child(ui)
  await process_frame
  var s = ui.sim
