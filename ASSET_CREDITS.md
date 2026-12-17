@@ -21,3 +21,9 @@ Kay Lousberg，[作者頁](https://kaylousberg.itch.io/restaurant-bits) 與 [官
 - 食材使用 food_ingredient_carrot、food_ingredient_steak、food_ingredient_lettuce、food_ingredient_bun。
 
 洗衣機、垃圾桶、掃具、其餘配菜與髒污由本專案程式建模。沿用原居民關節製作動作，沒有新增第三方動畫。依新增選單重建既有 Noto 字型子集。
+
+## M04 建築及商城
+
+- Kay Lousberg，[KayKit Furniture Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0/tree/96d5930a8dbdb363409bbc2d3341718b00e17c9c)，CC0 1.0，見 art/KayKit-LICENSE.txt。從已核對的快取新增下列 12 組 glTF 與同名 bin，沿用共用貼圖。
+- bed_single_A、armchair、couch、chair_B、shelf_B_small_decorated、lamp_table、cabinet_small_decorated、cactus_small_A、cactus_medium_B、table_small、cabinet_medium、table_medium_long。
+- 沿用 M03 Restaurant Bits。地板、牆、門窗由 house.gd 原創程序建模，商城縮圖由 builder.gd 即時渲染。更新 Noto Sans CJK TC 字型子集。

@@ -52,6 +52,9 @@ const MENUS = {
  -3:["家務",["洗碗",13],["倒垃圾",14],["掃地",15],["洗衣",16],["整理床鋪",17],["洗手",12]]
 }
 var props = preload("res://props.gd").new()
+var builder = preload("res://builder.gd").new()
+var life_ui = []
+var build_button
 var overlay = ColorRect.new()
 var sheet = VBoxContainer.new()
 var page = -99
@@ -59,6 +62,7 @@ var clean_button
 
 func open_menu(id):
  page = id
+ if id>=0: id = sim.plot.role(id)
  overlay.show()
  for child in sheet.get_children():
   sheet.remove_child(child)
@@ -111,7 +115,7 @@ func request(op,r,uid):
   return
  var id = page
  close_menu()
- if op<7: sim.interact(id,urgent,id==3 and op==6)
+ if op<7: sim.interact(id,urgent,sim.plot.role(id)==3 and op==6)
  else: sim.order(op,r,urgent,uid,id)
  urgent = false
  ttl = 0
@@ -127,7 +131,7 @@ func _ready():
  house.batch_static()
  house.add_child(actor)
  actor.build(house)
- props.build(house,actor)
+ props.build(house,actor,sim)
  scene.add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
  camera.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -207,6 +211,15 @@ func _ready():
  clean_button.offset_right = -8
  clean_button.offset_top = 103
  clean_button.offset_bottom = 145
+ build_button = chip(self,"建築",enter_build,"805036")
+ build_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+ build_button.offset_left = -111
+ build_button.offset_right = -8
+ build_button.offset_top = 150
+ build_button.offset_bottom = 192
+ life_ui = [top,bottom,side,kitchen,clean_button,build_button,icon,hint,alert]
+ add_child(builder)
+ builder.setup(self)
  add_child(overlay)
  overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  overlay.color = Color("112f35b9")
@@ -287,7 +300,7 @@ func drop(index):
  toast("已取消")
 
 func start(i):
- sim.interact(i,urgent)
+ sim.interact(sim.find_role(i),urgent)
  urgent = false
  ttl = 0
 
@@ -309,21 +322,25 @@ func floor_at(p):
 func pick(p):
  var hit = floor_at(p)
  # Check elevated interactive surfaces before resolving the floor cell.
- for i in HEIGHTS:
-  var height = HEIGHTS[i]
+ for i in sim.ITEMS.size():
+  var role = sim.plot.role(i)
+  if not HEIGHTS.has(role): continue
+  var height = HEIGHTS[role]
   var point = hit+camera.global_basis.z*height/camera.global_basis.z.y
   if sim.ITEMS[i][1].has_point(Vector2i(roundi(point.x),roundi(point.z))):
    open_menu(i)
    return
  var cell = Vector2i(roundi(hit.x),roundi(hit.z))
  if sim.grid.region.has_point(cell):
-  if sim.occupied.get(cell,-1) in MENUS:
+  if sim.plot.role(sim.occupied.get(cell,-1)) in MENUS:
    open_menu(sim.occupied[cell])
    return
   sim.select(cell,urgent)
   urgent = false
 
 func _unhandled_input(e):
+ if builder.visible or overlay.visible: return
+ if e is InputEventKey and e.pressed and e.keycode==KEY_B: enter_build()
  if e is InputEventMouseButton:
   if e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
    origin = e.position
@@ -348,7 +365,65 @@ func _notification(what):
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST:
   sim.save_game()
 
+func enter_build():
+ pressed = false
+ for control in life_ui: control.hide()
+ builder.enter()
+
+func leave_build():
+ builder.dismiss()
+ builder.hide()
+ sim.apply_layout()
+ rebuild()
+ for control in life_ui: control.show()
+ build_button.text = "沙盒建築" if sim.plot.sandbox else "建築"
+ save_now()
+
+func switch_plot():
+ sim.apply_layout()
+ if not sim.save_game():
+  builder.dismiss()
+  builder.hint = "無法存檔"
+  builder.refresh()
+  return
+ var other = preload("res://life.gd").new()
+ other.plot.sandbox = not sim.plot.sandbox
+ if FileAccess.file_exists(other.save_path()):
+  if not other.load_game():
+   builder.dismiss()
+   builder.hint = "無法讀檔"
+   builder.refresh()
+   return
+ elif other.plot.sandbox:
+  other.plot.state = other.plot.blank()
+  other.reindex()
+ sim = other
+ set_speed(1)
+ rebuild()
+ builder.enter()
+
+func rebuild():
+ scene.remove_child(house)
+ house.queue_free()
+ house = preload("res://house.gd").new()
+ actor = preload("res://resident.gd").new()
+ props = preload("res://props.gd").new()
+ scene.add_child(house)
+ house.build(sim)
+ house.batch_static()
+ house.add_child(actor)
+ actor.build(house)
+ props.build(house,actor,sim)
+ actor.position = Vector3(sim.cell.x,0.02,sim.cell.y)
+ actor.book.hide()
+ actor.gem.hide()
+ props.update(house,sim,0)
+ update_camera()
+
 func _process(delta):
+ if builder.visible:
+  builder.fit()
+  return
  if overlay.visible: fit_menu()
  else: sim.tick(minf(delta,0.15))
  clean_button.text = "家務 "+str(sim.home.clean())+"%"
@@ -409,4 +484,4 @@ func _process(delta):
  side.position = Vector2(7,offset)
  for node in [alert,hint]:
   node.reset_size()
-  node.position = Vector2(size.x-node.size.x-8,151+(46 if node==hint and alert.visible else 0))
+  node.position = Vector2(size.x-node.size.x-8,198+(46 if node==hint and alert.visible else 0))

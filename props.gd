@@ -12,7 +12,7 @@ var held
 var table
 var last_meal = -2
 
-func build(h,actor):
+func build(h,actor,s):
  hand = h.group(actor.body,0,1.08,0.69)
  for a in [7,8,9,12,13,14,15,16,17]:
   tools[a] = h.group(hand,0,0,0)
@@ -40,16 +40,26 @@ func build(h,actor):
  h.box(tools[15],0,-0.94,0,0.7,0.29,0.27,"f6c14c")
  for a in [16,17]:
   for j in 3: h.box(tools[a],0,j*0.12,0,0.73,0.12,0.55,["f29c85","85afc3","ffdd95"][j])
- table = h.group(h,9.82,0.96,7.55)
- for j in 3:
-  dishes.append(h.model(h,"restaurant/plate_dirty",9.05,0.96+j*0.09,7.47,0.8))
- for j in 5: mess.append(h.group(h,0,0,0))
- h.box(mess[1],13,1.33,6,0.54,0.45,0.51,"414658")
- h.box(mess[1],13,1.64,6,0.16,0.14,0.17,"ec9168")
- for j in 12: h.box(mess[2],2.85+sin(j*7)*0.6,0.03,8.6+cos(j*2)*0.54,0.15,0.07,0.14,"937b6e")
- for j in 3: h.box(mess[3],11,1.4+j*0.15,3,0.72,0.16,0.58,["e08468","61b8b0","ffca72"][j]).rotation.y = j*0.3
- h.box(mess[4],2.56,0.81,1.76,1.33,0.24,0.92,"789cc4").rotation.y = 0.4
- washer = h.box(h.objects[24],0,0.57,0.55,0.32,0.13,0.06,"8de4e0")
+ var dining = anchor(h,s,1)
+ table = h.group(dining,0.32,0.96,0.05)
+ for j in 3: dishes.append(h.model(dining,"restaurant/plate_dirty",-0.45,0.96+j*0.09,-0.03,0.8))
+ for role in [1,23,3,24,0]: mess.append(h.group(anchor(h,s,role),0,0,0))
+ h.box(mess[1],0,1.33,0,0.54,0.45,0.51,"414658")
+ h.box(mess[1],0,1.64,0,0.16,0.14,0.17,"ec9168")
+ for j in 12: h.box(mess[2],0.3+sin(j*7)*0.6,0.03,1.7+cos(j*2)*0.54,0.15,0.07,0.14,"937b6e")
+ for j in 3: h.box(mess[3],0,1.4+j*0.15,0,0.72,0.16,0.58,["e08468","61b8b0","ffca72"][j]).rotation.y = j*0.3
+ h.box(mess[4],0.15,0.81,0.76,1.13,0.24,0.92,"789cc4").rotation.y = 0.4
+ washer = h.box(anchor(h,s,24),-0.55,0.57,0,0.06,0.13,0.32,"8de4e0")
+
+func anchor(h,s,role):
+ var root = h.group(h,0,0,0)
+ var id = s.find_role(role)
+ if id<0:
+  root.hide()
+ else:
+  root.position = h.objects[id].position
+  root.rotation.y = s.plot.state.pieces[id][3]*PI/2
+ return root
 
 func dish(h,parent,r):
  var n = h.group(parent,0,0,0)

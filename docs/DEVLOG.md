@@ -28,3 +28,10 @@
 - 連續七日模擬 10,080 分鐘，280 次決策，每小時抽樣最低需求 29.58。另按活動追蹤，執行 13 次烹飪、21 次用餐，五種家務均有執行。未驗證 iPhone Safari 實機。
 - Chromium 156 WebGL 2（SwiftShader），1280×720 滑鼠、844×390 模擬觸控均完成炒飯。另以觸控驗證洗碗使髒餐具 1 → 0、整潔 95% → 100%。[食譜](m03-recipes.png) · [烹飪](m03-cooking.png) · [用餐](m03-dinner.png)
 - 已寫入 main e9d1161，發布 gh-pages 88ef54e。[GitHub Pages 部署成功](https://github.com/Lucypigr/sim4-pxiel/actions/runs/49858001711)。正式站版本與 index.pck 核對一致，觸控模擬成功指定炒飯並前往冰箱。[正式站截圖](m03-live.png)
+
+## 2026-12-17（台灣） M04｜自由建築、家具商城與室內裝修 v0.4.0
+
+- [建築](m04-build.png) 暫停生活，可改造原宅或從空地建屋。[商城](m04-shop.png) 有 10 類 34 件，提供縮圖、搜尋、價格篩選及配色。支援 8 種地板、8 種牆面、3 門、3 窗，家庭與無限資金沙盒分存。
+- plot.gd、builder.gd、house.gd 負責驗證、交易、操作與渲染。life.gd、home.gd、resident.gd、props.gd 銜接尋路、活動與存檔 v4。新增 12 組 KayKit 模型。
+- Godot 4.7.2 六組回歸通過。空地建成客廳、臥室、廚房、浴室共花 15,278，餘 4,722。[入住](m04-home.png) 後完成料理、睡眠、洗澡、如廁、家務及重載後七日自主模擬。另驗證防堵、34 件四向放置、買賣撤銷重做、移床續睡、八食譜與 v1～3 遷移。
+- Linux Chromium 156、SwiftShader WebGL 2，1280×720 滑鼠鍵盤及 844×390 橫向觸控模擬進入商城、建四房、回生活、重載並切換沙盒。另在觸控模擬拖曳鋪地、雙指縮放、[放置雙人床](m04-placement.png)、睡覺及取消。未驗 iPhone Safari、實機效能。限單層，家庭共用庫存與髒污。

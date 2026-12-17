@@ -19,11 +19,11 @@ const GAIN = [78,55,65,15,80,46,40]
 const TRIGGER = [55,43,45,43,55]
 const LIMIT = 6
 const STEP = 0.05
-const INTERACTIVE = [0,1,2,3,7,9,17,18,19]
+var INTERACTIVE = []
 var home = preload("res://household.gd").new()
 const DEFAULTS = [68.0,55.0,80.0,76.0,66.0]
 # model, footprint, approach cell, action index, scale, yaw
-const ITEMS = [
+const BASE = [
  ["bed_double_A",Rect2i(1,0,3,3),Vector2i(2,3),0,0.95,0],
  ["table_medium",Rect2i(9,7,2,2),Vector2i(9,9),1,0.92,0],
  ["shower",Rect2i(10,0,2,2),Vector2i(10,2),2,1.0,0],
@@ -50,6 +50,8 @@ const ITEMS = [
  ["bin",Rect2i(13,6,1,1),Vector2i(13,7),14,1.0,0],
  ["washer",Rect2i(11,3,1,1),Vector2i(10,3),16,1.0,-90]
 ]
+var ITEMS = []
+var plot = preload("res://plot.gd").new(BASE)
 var grid = AStarGrid2D.new()
 var walls = []
 var occupied = {}
@@ -77,23 +79,76 @@ var decisions = 0
 
 func _init(shared_reservations = {}):
  reservations = shared_reservations
+ reindex()
+
+func reindex():
+ grid = AStarGrid2D.new()
  grid.region = Rect2i(Vector2i.ZERO,SIZE)
  grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
  grid.update()
- for z in SIZE.y:
-  if z not in [3,8]: walls.append(Vector2i(6,z))
-  if z != 7: walls.append(Vector2i(12,z))
- for x in 12:
-  if x not in [3,9]: walls.append(Vector2i(x,5))
- for p in walls: grid.set_point_solid(p)
- for i in ITEMS.size():
-  var rect = ITEMS[i][1]
+ walls.clear()
+ occupied.clear()
+ INTERACTIVE.clear()
+ ITEMS.clear()
+ for k in plot.state.walls.size():
+  var w = plot.state.walls[k]
+  if w!=null and w[0] not in [2,3,4]:
+   var p = plot.point(k)
+   walls.append(p)
+   grid.set_point_solid(p)
+ for i in plot.state.pieces.size():
+  var piece = plot.state.pieces[i]
+  if piece==null:
+   ITEMS.append(null)
+   continue
+  var data = plot.item(piece)
+  ITEMS.append(data)
+  var rect = data[1]
   for x in range(rect.position.x,rect.end.x):
    for z in range(rect.position.y,rect.end.y):
     var p = Vector2i(x,z)
     occupied[p] = i
     grid.set_point_solid(p)
-  if ITEMS[i][3]>=0: uses[str(i)] = 0
+  if data[3]>=0: uses[str(i)] = uses.get(str(i),0)
+  if data[3] in [0,1,2,3,4,5,6]: INTERACTIVE.append(i)
+
+func find_role(role,preferred=-1):
+ if role<0: return -1
+ if preferred>=0 and plot.role(preferred)==role: return preferred
+ var fallback = -1
+ for i in ITEMS.size():
+  if plot.role(i)!=role: continue
+  if not busy(i): return i
+  fallback = i
+ return fallback
+
+func apply_layout():
+ var pending = queue.duplicate(true)
+ if not current.is_empty():
+  var job = current.duplicate()
+  job.elapsed = elapsed
+  pending.push_front(job)
+ current = {}
+ path = []
+ fraction = 0.0
+ target = -1
+ elapsed = 0.0
+ queue.clear()
+ reservations.clear()
+ cooldown.clear()
+ reindex()
+ for job in pending:
+  var i = job.id
+  if i<0:
+   if free_cell(Vector2i(job.x,job.z)): queue.append(job)
+  elif plot.role(i)>=0 and plot.role(i)==job.get("role",plot.role(i)):
+   job.x = ITEMS[i][2].x
+   job.z = ITEMS[i][2].y
+   queue.append(job)
+  else: home.refund(job)
+ advance()
+ plot.past.clear()
+ plot.future.clear()
 
 func free_cell(p):
  return grid.region.has_point(p) and not grid.is_point_solid(p)
@@ -108,7 +163,7 @@ func busy(i):
  return reservations.has(i) or reservations.has(ITEMS[i][2])
 
 func task(i,p,automatic=false):
- return {"id":i,"x":p.x,"z":p.y,"auto":automatic,"elapsed":0.0,"state":"等待"}
+ return {"role":plot.role(i),"id":i,"x":p.x,"z":p.y,"auto":automatic,"elapsed":0.0,"state":"等待"}
 
 func duration(job):
  if job.get("sofa",false): return DURATION[6]
@@ -118,7 +173,9 @@ func duration(job):
  return DURATION[ITEMS[job.id][3]]
 
 func work(op,r=-1,uid=-1,automatic=false,station=-1):
- var i = 13 if station==13 and op==12 else home.STATIONS[op-7]
+ var role = 13 if plot.role(station)==13 and op==12 else home.STATIONS[op-7]
+ var i = find_role(role,station)
+ if i<0: return {}
  var job = task(i,ITEMS[i][2],automatic)
  job.merge({"op":op,"r":r,"uid":uid})
  return job
@@ -133,20 +190,30 @@ func order(op,r=-1,urgent=false,uid=-1,station=-1):
    return false
   uid = m.uid
   r = m.r
+ if op==7:
+  for role in [20,12,21,1]:
+   if find_role(role)<0:
+    notice = "需冰箱、料理台、爐具和餐桌"
+    return false
  var job = work(op,r,uid,false,station)
+ if job.is_empty():
+  notice = "缺少家具"
+  return false
  var reason = home.reason(job)
  if reason!="":
   notice = reason
   return false
  return submit(job,urgent)
 
-func available(i):
+func available(role):
+ var i = find_role(role)
+ if i<0: return false
  var p = ITEMS[i][2]
  return not busy(i) and cooldown.get(i,0)<=minutes and free_cell(p) and not grid.get_id_path(cell,p).is_empty()
 
 func routine(best,score):
  var hungry = needs[0]<TRIGGER[0]
- if hungry and (best==1 or best<0 or (needs[0]<=WARNING[0] and needs[0]==needs.min())):
+ if hungry and (plot.role(best)==1 or best<0 or (needs[0]<=WARNING[0] and needs[0]==needs.min())):
   if available(1) and not home.meals.is_empty():
    var m = home.meals[0]
    begin(work(11,m.r,m.uid,true))
@@ -157,7 +224,7 @@ func routine(best,score):
      if home.can_pay(r):
       begin(work(7,r,-1,true))
       return true
-   if best!=1:
+   if plot.role(best)!=1:
     begin(work(20,-1,-1,true))
     return true
  if low_need()>=0 or needs.min()<32 or score>=18: return false
@@ -194,7 +261,7 @@ func interact(i,urgent=false,sofa=false):
   notice = "無法使用"
   return false
  var job = task(i,ITEMS[i][2])
- if sofa and i==3: job.sofa = true
+ if sofa and plot.role(i)==3 and find_role(19)>=0: job.sofa = true
  return submit(job,urgent)
 
 func submit(job,urgent):
@@ -216,6 +283,9 @@ func submit(job,urgent):
  return true
 
 func begin(job):
+ if job.is_empty():
+  notice = "缺少家具"
+  return false
  current = job
  target = job.id
  var failure = home.reason(job)
@@ -313,6 +383,7 @@ func choose():
   var value = minf(GAIN[a],100-needs[k])
   var utility = 6+maxf(0,deficit)*2+value*0.45-steps.size()*0.35
   if deficit<0: utility = 9-steps.size()*0.25
+  if a==3 and plot.state.pieces[i][0] in [8,11,26,28]: utility -= 1.5
   if needs[k]<=WARNING[k]: utility += 80
   if a==3 and deficit>=0: utility *= 0.38
   if not history.is_empty() and history.back().id==i: utility -= 6
@@ -370,7 +441,11 @@ func step():
   if a in [7,8,9,10]:
    var follow = work(a+1,current.r,current.uid,current.auto)
    finish("階段完成")
-   if not begin(follow): advance()
+   if follow.is_empty():
+    if a in [7,8,9]: home.refund({"op":a+1,"r":history.back().r})
+    notice = "缺少家具"
+    advance()
+   elif not begin(follow): advance()
    return
  elif a>=0:
   var k = BENEFIT[a]
@@ -389,14 +464,14 @@ func snapshot():
  if not current.is_empty():
   jobs.push_front(current.duplicate())
   jobs[0].elapsed = elapsed
- return {"version":3,"house":home.snapshot(),"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
+ return {"version":4,"lot":plot.state.duplicate(true),"view":plot.view,"house":home.snapshot(),"cell":[cell.x,cell.y],"minutes":minutes,"needs":needs.duplicate(),
   "uses":uses.duplicate(),"auto":autonomous,"jobs":jobs,"delay":maxf(0,next_choice-minutes)}
 
 func number(v):
  return typeof(v) in [TYPE_INT,TYPE_FLOAT] and is_finite(v)
 
 func restore(data):
- if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=3): return false
+ if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2 and data.get("version")!=3 and data.get("version")!=4): return false
  var legacy = data.version==1
  var pos = data.get("cell")
  var values = data.get("needs")
@@ -406,7 +481,12 @@ func restore(data):
   if not number(v): return false
  var p = Vector2i(int(pos[0]),int(pos[1]))
  if data.version<3 and occupied.get(p,-1) in [20,23,24]: p = ITEMS[occupied[p]][2]
- if not free_cell(p): return false
+ var candidate = preload("res://plot.gd").new(BASE)
+ if data.version==4:
+  if not candidate.restore(data.get("lot"),p): return false
+  if not candidate.integer(data.get("view",0),4): return false
+  candidate.view = int(data.get("view",0))
+ elif candidate.valid(candidate.state,p)!="": return false
  var jobs = data.get("jobs",[])
  if not jobs is Array or not data.get("auto",false) is bool or not number(data.get("delay",0)): return false
  if legacy:
@@ -416,8 +496,12 @@ func restore(data):
    if ITEMS[old][2]==p: jobs.append({"id":old,"elapsed":data.get("elapsed",0)})
  var restored = preload("res://household.gd").new()
  restored.next_hour = data.minutes+60
- if data.version==3 and not restored.restore(data.get("house")): return false
+ if data.version>=3 and not restored.restore(data.get("house")): return false
  finish("取消")
+ candidate.sandbox = plot.sandbox
+ plot = candidate
+ uses.clear()
+ reindex()
  home = restored
  queue.clear()
  history.clear()
@@ -437,12 +521,15 @@ func restore(data):
   var op = -1
   var recipe = -1
   var uid = -1
-  if data.version==3 and raw.has("op"):
+  if data.version>=3 and raw.has("op"):
    if not number(raw.op) or not number(raw.get("r")) or not number(raw.get("uid")): continue
    op = int(raw.op)
    recipe = int(raw.r)
    uid = int(raw.uid)
-   if op<7 or op>20 or (home.STATIONS[op-7]!=i and not (op==12 and i==13)): continue
+   if op<7 or op>20: continue
+   if home.STATIONS[op-7]!=plot.role(i) and not (op==12 and plot.role(i)==13):
+    if op in [8,9,10] and recipe>=0 and recipe<home.RECIPES.size(): home.refund({"op":op,"r":recipe})
+    continue
    if op<=11 and (recipe<0 or recipe>=home.RECIPES.size()): continue
    if op>11: recipe = -1
    dest = ITEMS[i][2]
@@ -455,19 +542,22 @@ func restore(data):
   if automatic and (not autonomous or jobs.size()>1): continue
   var job = task(i,dest,automatic)
   if op>=7: job = work(op,recipe,uid,automatic,i)
-  if i==3 and raw.get("sofa",false)==true: job.sofa = true
+  if plot.role(i)==3 and raw.get("sofa",false)==true: job.sofa = true
   if i>=0: job.elapsed = clampf(raw.get("elapsed",0),0,30 if job.has("sofa") else duration(job))
   queue.append(job)
  advance()
  return true
 
+func save_path():
+ return "user://sandbox.json" if plot.sandbox else FILE
+
 func save_game():
- var f = FileAccess.open(FILE,FileAccess.WRITE)
+ var f = FileAccess.open(save_path(),FileAccess.WRITE)
  if not f: return false
  f.store_string(JSON.stringify(snapshot()))
  f.close()
  return true
 
 func load_game():
- if not FileAccess.file_exists(FILE): return false
- return restore(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+ if not FileAccess.file_exists(save_path()): return false
+ return restore(JSON.parse_string(FileAccess.get_file_as_string(save_path())))

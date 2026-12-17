@@ -1,4 +1,4 @@
-# 像素日常 Pixel Days · M03
+# 像素日常 Pixel Days · M04
 
 [開啟住宅](https://lucypigr.github.io/sim4-pxiel/) · [素材與授權](ASSET_CREDITS.md) · [交接](HANDOFF.md)
 
@@ -8,7 +8,16 @@
 
 左側自主生活可切換。新遊戲預設開，舊存檔首次升級預設關。手動指令會取代自主活動。連續指定手動活動會依序執行，含當前任務最多六項。點左側任務的 × 取消。先點「優先插入」再選活動，會先做新活動，再接續原任務。滿六項時先取消一項。佇列等待時不預占家具。
 
-上排可暫停、正常或加速四倍。三個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
+上排可暫停、正常或加速四倍。五個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
+
+## 單層建築
+
+按右側「建築」暫停生活。先在「地塊」選「獨立沙盒」即可在另一份空地存檔試蓋，切回家庭會保留正式資金與住宅。清空地塊和四房範例都會移除舊屋及家具，不退款。範例用同一套建築交易逐步重建，花費 15,278。若居民擋住施工位置，請先回生活移開居民。原宅外框和圍欄在地塊選單整組切換。
+
+- 選房間、牆壁、拆牆或地板，拖曳選區。門窗點現有牆格，按樣式切換後確認。牆 $30、改色 $8、門窗 $48、地板 $6，按變更格數計費。點上排牆面按鈕循環自動、全牆、半牆、隱藏。
+- 商城依名稱、類別與價格查找，點縮圖再點地面。點家具底部可移動、配色、旋轉或出售。綠色可放置、紅色受阻、藍色為操作格。選「平移」拖動畫面，雙指縮放，按「轉向」旋轉鏡頭。
+- 家庭初始 $20,000。移動、旋轉及配色免費，出售回收 75%。離開建築會儲存並結束本輪撤銷紀錄。PC 用 B 切換模式、M 商城、R 旋轉、Enter 確認、Delete 出售、Z 撤銷、Y 重做、Esc 返回。
+- [建築畫面](docs/m04-build.png) · [商城](docs/m04-shop.png) · [入住後](docs/m04-home.png)
 
 ## 料理和家務
 
@@ -30,6 +39,8 @@ timeout 20 godot --headless -s tests/life_test.gd
 timeout 30 godot --headless -s tests/home_test.gd
 timeout 20 godot --headless -s tests/ai_test.gd
 timeout 20 godot --headless -s tests/household_test.gd
+timeout 35 godot --headless -s tests/build_test.gd
+timeout 35 godot --headless -s tests/site_test.gd
 godot --headless --export-release Web build/index.html
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 ```

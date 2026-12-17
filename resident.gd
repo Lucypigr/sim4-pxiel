@@ -81,7 +81,7 @@ func animate(s,h,delta):
     book.rotation.x = -0.32+sin(time*2)*0.09
     for arm in arms: arm.rotation.x = -1.32
    6:
-    if s.target==3:
+    if s.plot.role(s.target)==3:
      position = center+Vector3(0,0.11,0.28)
      rotation.y = 1.45
      for leg in legs: leg.rotation.x = -PI/2
@@ -96,6 +96,13 @@ func animate(s,h,delta):
    3:
     position = center+Vector3(0,0.11,0.28)
     for leg in legs: leg.rotation.x = -PI/2
+  var turn = s.plot.state.pieces[s.target][3]*PI/2
+  if a in [0,1,2,3,4,6,11,18] and not (a==6 and s.plot.role(s.target)!=3):
+   position = center+(position-center).rotated(Vector3.UP,turn)
+   rotation.y += turn
+  if a in [3,6] and s.ITEMS[s.target][3]==3:
+   rotation.y = h.objects[s.target].rotation.y if a==3 else rotation.y
+   if s.plot.state.pieces[s.target][0] in [11,28]: position = center+Vector3(0,0.03,0)
  for j in h.drops.size():
   h.drops[j].visible = a==2
   h.drops[j].position.y = 2.2-fmod(time*3+j*0.37,1.92)
