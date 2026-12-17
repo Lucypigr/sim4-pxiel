@@ -10,3 +10,9 @@
 Web 快速重整可能讀到上一筆存檔。離開前請手動存檔並預留瀏覽器寫入時間。
 
 正式版 24d5f31 已部署至 gh-pages 38dcbf0，正式站檔案及新增成員流程已驗證。
+
+## v0.5.1 畫面清晰度與 3D 渲染最佳化
+
+- 基於 main 41efb4d。Godot 4.7.2 Compatibility，保留既有場景與素材。home.gd 的 sync_canvas 對齊 Web 邏輯尺寸與 DPR，render_size 只控制住宅 SubViewport，TextureRect 仍用最近鄰。投影需沿用實際 scene.size 及邏輯 size。
+- 生活模式右側「家庭」下方切換三檔，預設精緻像素。獨立 user://display.cfg，不改 v5 家庭及沙盒存檔。效能模式關閉即時方向光陰影。
+- tests/display_test.gd 驗證多檔尺寸、鏡頭、選取與建築格座標。docs/quality.html 提供同場景的 PC 與高 DPR 手機模擬截圖與量測。待補 iPhone Safari 真機、長時間 GPU 使用及耗電。

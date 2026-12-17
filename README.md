@@ -10,6 +10,14 @@
 
 上排可暫停、正常或加速四倍。五個數值越高代表需求滿足程度越高。每十秒及完成行為後自動存檔，離開前可手動存檔並等候瀏覽器寫入。存檔只保留在相同瀏覽器與來源，清除網站資料可能遺失。
 
+## 顯示設定 v0.5.1
+
+生活模式右側「家庭」下方顯示目前畫質，點按可依序切換「精緻像素 → 高畫質 → 效能模式」。預設精緻像素。設定存放於同瀏覽器的 user://display.cfg，家庭與沙盒共用，遊戲存檔格式不變。
+
+- 精緻像素在 1280×720 輸出時使用 1024×576 場景，在 2532×1170 輸出時使用 1266×585。小視窗可達原生，場景長邊上限 1440。
+- 高畫質依畫布解析度渲染，長邊上限 2880。效能模式降低解析度並關閉即時方向光陰影，長邊上限 960。
+- [固定鏡頭畫質比較與測量](https://lucypigr.github.io/sim4-pxiel/quality.html)。UI 在主視窗單獨渲染。切換後仍可操作鏡頭、點選家具及使用建築格線。
+
 ## 人物與家庭
 
 - 右側「家庭」開啟成員清單。點姓名切換控制。「新增成員」可建立最多四名成人（含原住戶）。「編輯人物」調整姓名、18～100 歲年齡、外觀與特質。點選項循環切換，左側有轉向、縮放、隨機與重設外觀。
@@ -50,6 +58,7 @@ timeout 20 godot --headless -s tests/household_test.gd
 timeout 35 godot --headless -s tests/build_test.gd
 timeout 35 godot --headless -s tests/site_test.gd
 for suite in creator traits family housemates; do timeout 35 godot --headless -s tests/${suite}_test.gd || exit 1; done
+timeout 35 godot --headless -s tests/display_test.gd
 godot --headless --export-release Web build/index.html
 python3 -m http.server 8080 --bind 127.0.0.1 --directory build
 ```

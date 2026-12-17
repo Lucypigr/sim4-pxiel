@@ -5,6 +5,12 @@ var actor
 var scene = SubViewport.new()
 var camera = Camera3D.new()
 var screen = TextureRect.new()
+const QUALITY = ["精緻像素","高畫質","效能模式"]
+const DISPLAY_FILE = "user://display.cfg"
+var quality = 0
+var sun = DirectionalLight3D.new()
+var quality_button
+var display_config = ConfigFile.new()
 var focus = Vector3(7.4,0.55,5)
 var angle = PI/4
 var zoom = 1.0
@@ -244,17 +250,16 @@ func _ready():
  env.background_color = Color("b4d9ce")
  env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color = Color("fff4f0")
- env.ambient_light_energy = 0.45
+ env.ambient_light_energy = 0.40
  camera.environment = env
- var sun = DirectionalLight3D.new()
  scene.add_child(sun)
  sun.rotation_degrees = Vector3(-56,-32,0)
- sun.light_energy = 0.38
+ sun.light_energy = 0.37
  sun.light_color = Color("fff2dc")
  sun.shadow_enabled = true
  sun.directional_shadow_max_distance = 62
  sun.shadow_bias = 0.1
- sun.shadow_normal_bias = 1.0
+ sun.shadow_normal_bias = 0.65
  sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
  add_child(screen)
  screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -327,7 +332,17 @@ func _ready():
  build_button.offset_right = -8
  build_button.offset_top = 150
  build_button.offset_bottom = 192
- life_ui = [top,bottom,side,kitchen,clean_button,build_button,member_button,icon,hint,alert]
+ if display_config.load(DISPLAY_FILE)==OK:
+  var saved = display_config.get_value("display","quality",0)
+  if saved is int and saved>=0 and saved<QUALITY.size(): quality = saved
+ quality_button = chip(self,QUALITY[quality],cycle_quality,"305975")
+ quality_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+ quality_button.offset_left = -150
+ quality_button.offset_right = -8
+ quality_button.offset_top = 242
+ quality_button.offset_bottom = 284
+ quality_button.tooltip_text = "畫質 · 點擊切換"
+ life_ui = [quality_button,top,bottom,side,kitchen,clean_button,build_button,member_button,icon,hint,alert]
  add_child(builder)
  builder.setup(self)
  add_child(overlay)
@@ -335,6 +350,9 @@ func _ready():
  overlay.color = Color("112f35b9")
  overlay.add_child(sheet)
  overlay.hide()
+ if OS.has_feature("web"):
+  get_window().size_changed.connect(sync_canvas)
+  sync_canvas()
  resized.connect(layout)
  layout()
  set_speed(1)
@@ -366,17 +384,46 @@ func chip(row,title,callback=null,color="21544e"):
  if callback!=null: b.pressed.connect(callback)
  return b
 
+func sync_canvas():
+ # Keep controls in CSS coordinates. CanvasItems renders their glyphs at
+ # the physical output resolution, without stretching a low-res UI bitmap.
+ var win = get_window()
+ var dpr = maxf(1.0,float(JavaScriptBridge.eval("window.devicePixelRatio || 1")))
+ var logical = Vector2i((Vector2(win.size)/dpr).round())
+ if logical.x<=0 or logical.y<=0: return
+ if win.content_scale_size!=logical: win.content_scale_size = logical
+ if win.content_scale_mode!=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS:
+  win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+ layout()
+
+static func render_size(output,level):
+ # Prefer whole pixel blocks on dense displays, with a bounded cost on 4K.
+ var pixels = Vector2(output)
+ var scale = 1.0
+ if level==0: scale = 0.5 if output.x>=2400 else clampf(540.0/maxf(output.y,1),0.8,1.0)
+ if level==2: scale = 1.0/3.0 if output.x>=2400 else 0.5
+ scale = minf(scale,[1440.0,2880.0,960.0][level]/maxf(pixels.x,pixels.y))
+ return Vector2i((pixels*scale).round()).maxi(2)
+
+func cycle_quality():
+ quality = (quality+1)%QUALITY.size()
+ quality_button.text = QUALITY[quality]
+ layout()
+ display_config.set_value("display","quality",quality)
+ if persistent and display_config.save(DISPLAY_FILE)!=OK: toast("無法儲存畫質設定")
+
 func layout():
+ if size.x<=0 or size.y<=0: return
  theme.default_font_size = clampi(int(size.x/49),12,18)
- var ratio = clampf(size.y/390.0,1.0,3.0)
- scene.size = Vector2i(size/ratio)
+ scene.size = render_size(get_window().size,quality)
+ sun.shadow_enabled = quality!=2
  update_camera()
 
 func update_camera():
  var direction = Vector3(sin(angle),1.02,cos(angle))
  camera.position = focus+direction*28
  camera.look_at(focus)
- camera.size = maxf(21.6 if size.y<510 else 18.6,22.4*size.y/size.x)/zoom
+ camera.size = maxf(21.6 if get_window().size.y<510 else 18.6,22.4*size.y/size.x)/zoom
  house.cutaway(direction)
 
 func set_speed(value):
@@ -605,4 +652,7 @@ func _process(delta):
  side.position = Vector2(7,offset)
  for node in [alert,hint]:
   node.reset_size()
-  node.position = Vector2(size.x-node.size.x-8,244+(46 if node==hint and alert.visible else 0))
+  var y = 288+(46 if node==hint and alert.visible else 0)
+  if y+node.size.y>bottom.position.y:
+   node.position = Vector2((size.x-node.size.x)*0.5,bottom.position.y-node.size.y-5).round()
+  else: node.position = Vector2(size.x-node.size.x-8,y)
